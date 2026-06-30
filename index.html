@@ -29,6 +29,24 @@
         .schedule-cell {
             transition: all 0.1s ease-in-out;
         }
+        
+        /* Pastel Colors for Subjects */
+        .color-0 { background-color: #fca5a5; } /* Pastel Red */
+        .color-1 { background-color: #fdba74; } /* Pastel Orange */
+        .color-2 { background-color: #fcd34d; } /* Pastel Yellow */
+        .color-3 { background-color: #86efac; } /* Pastel Green */
+        .color-4 { background-color: #93c5fd; } /* Pastel Blue */
+        .color-5 { background-color: #c4b5fd; } /* Pastel Indigo */
+        .color-6 { background-color: #f9a8d4; } /* Pastel Pink */
+        .color-7 { background-color: #d8b4fe; } /* Pastel Purple */
+        .color-8 { background-color: #6ee7b7; } /* Pastel Teal */
+        .color-9 { background-color: #a7f3d0; } /* Pastel Emerald */
+        .color-10 { background-color: #fde047; } /* Lighter Yellow */
+        .color-11 { background-color: #bae6fd; } /* Light Sky Blue */
+        .color-12 { background-color: #fed7aa; } /* Light Orange */
+        .color-13 { background-color: #e9d5ff; } /* Light Purple */
+        .color-14 { background-color: #fecaca; } /* Light Red */
+        .color-15 { background-color: #bbf7d0; } /* Light Green */
     </style>
 </head>
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col">
@@ -40,6 +58,9 @@
             <h1 class="text-xl font-bold">ONHS Class Program Builder</h1>
         </div>
         <div class="flex items-center space-x-4">
+            <button onclick="openAdminLogin()" class="bg-gray-600 hover:bg-gray-500 px-3 py-2 rounded text-sm font-semibold transition flex items-center text-white">
+                <i class="fas fa-lock mr-2"></i> Admin
+            </button>
             <div id="save-status" class="text-sm text-blue-200 flex items-center">
                 <i class="fas fa-cloud text-blue-300 mr-2"></i> Connecting...
             </div>
@@ -54,23 +75,35 @@
         
         <!-- Sidebar Controls (No Print) -->
         <aside class="w-full md:w-64 bg-white border-r border-gray-200 p-4 overflow-y-auto no-print shadow-sm z-0">
-            <div class="mb-6">
+            
+            <div class="mb-4">
+                <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">View Mode</h2>
+                <div class="flex space-x-2 bg-gray-100 p-1 rounded-md">
+                    <button id="btn-view-section" onclick="setViewMode('section')" class="flex-1 bg-white shadow-sm text-blue-700 py-1.5 rounded text-sm font-bold transition">Section</button>
+                    <button id="btn-view-teacher" onclick="setViewMode('teacher')" class="flex-1 text-gray-600 hover:text-gray-800 py-1.5 rounded text-sm font-bold transition">Teacher</button>
+                </div>
+            </div>
+
+            <div class="mb-4 no-print">
+                <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">Shift Schedule</h2>
+                <select id="shift-selector" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border bg-white text-sm font-semibold">
+                    <option value="wholeDay">Whole Day (7:00 AM - 4:45 PM)</option>
+                    <option value="morning">Morning Shift (6:30 AM - 12:45 PM)</option>
+                    <option value="afternoon">Afternoon Shift (12:45 PM - 7:00 PM)</option>
+                </select>
+            </div>
+
+            <div class="mb-6" id="section-selector-container">
                 <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">Active Section</h2>
-                <select id="section-selector" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border bg-gray-50 text-lg font-semibold">
-                    <option value="STEM1">GRADE 12 - STEM1</option>
-                    <option value="STEM2">GRADE 12 - STEM2</option>
-                    <option value="ABM1">GRADE 12 - ABM1</option>
-                    <option value="ABM2">GRADE 12 - ABM2</option>
-                    <option value="HUMSS1">GRADE 12 - HUMSS1</option>
-                    <option value="HUMSS2">GRADE 12 - HUMSS2</option>
-                    <option value="HUMSS3">GRADE 12 - HUMSS3</option>
-                    <option value="HUMSS4">GRADE 12 - HUMSS4</option>
-                    <option value="HUMSS5">GRADE 12 - HUMSS5</option>
-                    <option value="SPORTS">GRADE 12 - SPORTS</option>
-                    <option value="ARTS AND DESIGN">GRADE 12 - ARTS AND DESIGN</option>
-                    <option value="TVL ICT">GRADE 12 - TVL ICT</option>
-                    <option value="TVL EIM">GRADE 12 - TVL EIM</option>
-                    <option value="TVL BPP">GRADE 12 - TVL BPP</option>
+                <select id="section-selector" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border bg-white text-lg font-semibold">
+                    <!-- Populated by JS -->
+                </select>
+            </div>
+
+            <div class="mb-6 hidden" id="teacher-selector-container">
+                <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">Active Teacher</h2>
+                <select id="teacher-selector" class="w-full border-gray-300 rounded-md shadow-sm focus:border-green-500 focus:ring-green-500 p-2 border bg-white text-lg font-semibold">
+                    <!-- Populated by JS -->
                 </select>
             </div>
 
@@ -99,14 +132,14 @@
                     <p class="text-sm font-bold">DEPARTMENT OF EDUCATION</p>
                     <p class="text-sm">MIMAROPA Region</p>
                     <p class="text-sm font-bold">ODIONGAN NATIONAL HIGH SCHOOL</p>
-                    <p class="text-sm mb-4">"Dapawan, Odiongan, Romblon"</p>
+                    <p class="text-sm">"Dapawan, Odiongan, Romblon"</p>
                     
-                    <h2 class="text-xl font-bold mb-1">CLASS PROGRAM</h2>
+                    <h2 class="text-xl font-bold mb-1" id="print-header-title">CLASS PROGRAM</h2>
                     <p class="text-sm font-bold mb-4">SY 2026-2027 - FIRST TERM</p>
                     
                     <div class="flex justify-between items-end text-sm mt-6 text-left">
                         <div>
-                            <p><strong>SHS Track/Strand:</strong> <span id="display-section" class="border-b border-black inline-block w-48 text-center font-bold">GRADE 12 - STEM1</span></p>
+                            <p><strong><span id="print-header-label">SHS Track/Strand:</span></strong> <span id="display-name" class="border-b border-black inline-block w-64 text-center font-bold">GRADE 12 - STEM1</span></p>
                         </div>
                         <div>
                             <table class="w-48 border-collapse border border-black text-xs">
@@ -147,7 +180,7 @@
                     </div>
                     <div>
                         <p class="text-left mb-8">Conformed:</p>
-                        <div class="border-b border-black font-bold uppercase w-3/4 mx-auto" contenteditable="true" title="Click to edit adviser name">ADVISER NAME, T1</div>
+                        <div id="adviser-signature" class="border-b border-black font-bold uppercase w-3/4 mx-auto" contenteditable="true" title="Click to edit adviser name">ADVISER NAME, T1</div>
                         <p>Adviser</p>
                     </div>
                 </div>
@@ -165,9 +198,20 @@
             </h3>
             
             <div class="mb-4 p-3 bg-blue-50 text-blue-800 rounded text-sm">
-                <p><strong>Section:</strong> <span id="modal-section"></span></p>
+                <p><strong><span id="modal-context-label">Section:</span></strong> <span id="modal-section"></span></p>
                 <p><strong>Time:</strong> <span id="modal-time"></span></p>
                 <p><strong>Day:</strong> <span id="modal-day"></span></p>
+            </div>
+
+            <!-- Quick Fill and Restore Containers -->
+            <div id="quick-fill-container" class="mb-4 hidden p-3 bg-yellow-50 border border-yellow-200 rounded text-xs text-yellow-800 flex justify-between items-center">
+                <span id="quick-fill-text">⚡ Quick Fill last subject/teacher?</span>
+                <button type="button" onclick="applyQuickFill()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-2.5 py-1 rounded font-bold transition shadow-sm">Apply</button>
+            </div>
+
+            <div id="restore-container" class="mb-4 hidden p-3 bg-purple-50 border border-purple-200 rounded text-xs text-purple-800 flex justify-between items-center">
+                <span id="restore-text">↩️ Restore previous cell data?</span>
+                <button type="button" onclick="applyRestore()" class="bg-purple-600 hover:bg-purple-700 text-white px-2.5 py-1 rounded font-bold transition shadow-sm">Restore</button>
             </div>
 
             <form id="editor-form" onsubmit="saveSchedule(event)">
@@ -175,13 +219,22 @@
                 <input type="hidden" id="entry-time">
                 
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Learning Area / Subject</label>
-                    <input type="text" id="entry-subject" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. General Chemistry I" required>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Section</label>
+                    <select id="entry-section" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                        <!-- Populated by JS -->
+                    </select>
                 </div>
-                
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                    <input type="text" id="entry-subject" list="subjects-list" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. GENERAL MATHEMATICS" oninput="updateDataLists()" required>
+                    <datalist id="subjects-list"></datalist>
+                </div>
+
                 <div class="mb-6">
                     <label class="block text-sm font-medium text-gray-700 mb-1">Teacher</label>
-                    <input type="text" id="entry-teacher" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. D. FLORES" required>
+                    <input type="text" id="entry-teacher" list="teachers-list" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="e.g. D. FLORES" oninput="updateDataLists()" required>
+                    <datalist id="teachers-list"></datalist>
                     <p class="text-xs text-gray-500 mt-1">Exact name match will be checked against other sections to prevent overlap.</p>
                 </div>
                 
@@ -214,43 +267,372 @@
         </div>
     </div>
 
+    <!-- Admin Login Modal -->
+    <div id="admin-login-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6 m-4">
+            <h3 class="text-lg font-bold mb-4 flex justify-between items-center text-gray-800">
+                Admin Access
+                <button onclick="closeAdminLogin()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+            </h3>
+            <form onsubmit="verifyAdmin(event)">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="admin-password" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter admin password" required>
+                </div>
+                <button type="submit" class="w-full bg-gray-800 text-white hover:bg-gray-900 px-4 py-2 rounded font-medium transition">
+                    Login
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard Modal -->
+    <div id="admin-dashboard-modal" class="fixed inset-0 bg-gray-100 hidden z-50 flex flex-col">
+        <nav class="bg-gray-800 text-white shadow-md p-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <i class="fas fa-cogs text-2xl"></i>
+                <h1 class="text-xl font-bold">Admin Dashboard</h1>
+            </div>
+            <button onclick="closeAdminDashboard()" class="bg-gray-600 hover:bg-gray-500 px-4 py-2 rounded text-sm font-semibold transition">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Scheduler
+            </button>
+        </nav>
+        
+        <div class="flex-grow p-6 overflow-auto">
+            <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                <!-- Column 1: Sections & Danger Zone -->
+                <div class="space-y-6">
+                    <!-- Sections Management -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h2 class="text-lg font-bold mb-4 border-b pb-2"><i class="fas fa-users text-purple-600 mr-2"></i> Manage Sections</h2>
+                        <form onsubmit="addSection(event)" class="flex flex-col gap-3 mb-4">
+                            <select id="new-section-name" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-purple-500 focus:border-purple-500 bg-white" required>
+                                <option value="" disabled selected>Select a Section to Add...</option>
+                                <!-- Populated by JS -->
+                            </select>
+                            <select id="new-section-adviser" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-purple-500 focus:border-purple-500">
+                                <option value="">Select Adviser (Optional)</option>
+                                <!-- Populated by JS -->
+                            </select>
+                            <button type="submit" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition flex justify-center items-center"><i class="fas fa-plus mr-2"></i> Add Section</button>
+                        </form>
+                        <div class="max-h-64 overflow-y-auto border border-gray-200 rounded-md">
+                            <ul id="admin-sections-list" class="divide-y divide-gray-200 bg-gray-50">
+                                <!-- Populated by JS -->
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    <div class="bg-red-50 rounded-lg shadow border border-red-200 p-6">
+                        <h2 class="text-lg font-bold mb-2 text-red-700"><i class="fas fa-exclamation-triangle mr-2"></i> Danger Zone</h2>
+                        <p class="text-xs text-red-600 mb-4">Wipe all current schedules to start a new semester. Teachers and subjects will remain.</p>
+                        <button onclick="confirmClearSchedules()" class="w-full bg-red-600 text-white px-4 py-2 rounded-md hover:bg-red-700 transition font-bold flex justify-center items-center"><i class="fas fa-trash-alt mr-2"></i> Clear All Schedules</button>
+                    </div>
+                </div>
+
+                <!-- Subjects Management -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2"><i class="fas fa-book text-blue-600 mr-2"></i> Manage Subjects</h2>
+                    <form onsubmit="addSubject(event)" class="flex mb-4">
+                        <input type="text" id="new-subject-name" oninput="this.value = this.value.toUpperCase()" class="flex-grow border-gray-300 border rounded-l-md p-2 focus:ring-blue-500 focus:border-blue-500" placeholder="New Subject Name" required>
+                        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-r-md hover:bg-blue-700 transition"><i class="fas fa-plus"></i></button>
+                    </form>
+                    <div class="max-h-[500px] overflow-y-auto border border-gray-200 rounded-md">
+                        <ul id="admin-subjects-list" class="divide-y divide-gray-200 bg-gray-50">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Shifts Management -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold"><i class="fas fa-clock text-orange-600 mr-2"></i> Manage Shifts</h2>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Shift Template</label>
+                        <div class="flex gap-2 mb-2">
+                            <select id="admin-shift-selector" onchange="renderAdminShiftBlocks()" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-orange-500 focus:border-orange-500 bg-gray-50">
+                                <!-- Populated by JS -->
+                            </select>
+                            <button type="button" onclick="confirmDeleteShiftTemplate()" class="bg-red-100 text-red-600 px-3 py-2 rounded-md hover:bg-red-200 transition shadow-sm" title="Delete Template"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <form onsubmit="addShiftTemplate(event)" class="flex gap-2">
+                            <input type="text" id="new-shift-name" class="flex-grow border-gray-300 border rounded-md shadow-sm p-2 text-sm focus:ring-orange-500" placeholder="New Template Name (e.g. Night Shift)" required>
+                            <button type="submit" class="bg-gray-800 text-white px-3 py-2 rounded-md hover:bg-gray-900 transition text-sm whitespace-nowrap shadow-sm"><i class="fas fa-plus mr-1"></i> Add</button>
+                        </form>
+                    </div>
+
+                    <form onsubmit="addShiftBlock(event)" class="flex flex-col gap-3 mb-4 bg-orange-50 p-3 rounded-md border border-orange-100">
+                        <h3 class="text-sm font-bold text-orange-800 mb-1">Add New Time Block</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="new-block-time" class="w-full border-gray-300 border rounded-md shadow-sm p-1.5 text-sm focus:ring-orange-500" placeholder="Time (e.g. 7:00-8:00)" required>
+                            <input type="number" id="new-block-mins" class="w-full border-gray-300 border rounded-md shadow-sm p-1.5 text-sm focus:ring-orange-500" placeholder="Total Weekly Mins" required>
+                        </div>
+                        <div class="flex gap-2">
+                            <select id="new-block-type" class="flex-grow border-gray-300 border rounded-md shadow-sm p-1.5 text-sm focus:ring-orange-500" required>
+                                <option value="class">Class</option>
+                                <option value="break">Break</option>
+                                <option value="lunch">Lunch</option>
+                            </select>
+                            <input type="text" id="new-block-default" class="flex-grow border-gray-300 border rounded-md shadow-sm p-1.5 text-sm focus:ring-orange-500" placeholder="Label (Break/Lunch)">
+                        </div>
+                        <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded-md hover:bg-orange-700 transition flex justify-center items-center text-sm"><i class="fas fa-plus mr-2"></i> Add Block</button>
+                    </form>
+                    
+                    <div class="max-h-[300px] overflow-y-auto border border-gray-200 rounded-md">
+                        <ul id="admin-shift-blocks-list" class="divide-y divide-gray-200 bg-gray-50">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Teachers Management -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold"><i class="fas fa-chalkboard-teacher text-green-600 mr-2"></i> Manage Teachers</h2>
+                        <button id="load-roster-btn" type="button" onclick="loadDefaultTeachers()" class="text-xs bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-700 py-1.5 px-3 rounded shadow-sm transition flex items-center" title="Import the default ONHS teacher list">
+                            <i class="fas fa-file-import mr-1.5 text-blue-600"></i> Import ONHS Roster
+                        </button>
+                    </div>
+                    <form onsubmit="addTeacher(event)" class="flex flex-col gap-3 mb-4">
+                        <input type="text" id="new-teacher-name" oninput="this.value = this.value.toUpperCase()" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-green-500 focus:border-green-500" placeholder="Teacher Name (e.g. Juan Dela Cruz)" required>
+                        <input type="text" id="new-teacher-subjects" oninput="this.value = this.value.toUpperCase()" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-green-500 focus:border-green-500" placeholder="Subjects (comma-separated, e.g. Math, Science)">
+                        <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition flex justify-center items-center"><i class="fas fa-plus mr-2"></i> Add Teacher</button>
+                    </form>
+                    <div class="max-h-[440px] overflow-y-auto border border-gray-200 rounded-md">
+                        <ul id="admin-teachers-list" class="divide-y divide-gray-200 bg-gray-50">
+                            <!-- Populated by JS -->
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Workload Checker -->
+            <div class="max-w-7xl mx-auto mt-6 bg-white rounded-lg shadow p-6 mb-10">
+                <h2 class="text-lg font-bold mb-4 border-b pb-2"><i class="fas fa-chart-bar text-yellow-600 mr-2"></i> Teacher Workload Checker</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-700 font-bold border-b border-gray-300">
+                                <th class="p-2 border-r">Teacher</th>
+                                <th class="p-2 border-r">Assigned Sections</th>
+                                <th class="p-2 border-r text-center">Total Blocks</th>
+                                <th class="p-2 text-center" title="Estimated based on timeblocks">Est. Weekly Minutes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workload-table-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generic Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[60]">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6 m-4 text-center">
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2" id="confirm-title">Are you sure?</h3>
+            <p id="confirm-message" class="text-sm text-gray-500 mb-6">This action cannot be undone.</p>
+            <div class="flex justify-center space-x-3">
+                <button onclick="closeConfirmModal()" class="bg-gray-200 text-gray-800 hover:bg-gray-300 px-4 py-2 rounded font-medium transition">Cancel</button>
+                <button id="confirm-action-btn" class="bg-red-600 text-white hover:bg-red-700 px-4 py-2 rounded font-medium transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="edit-data-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-[60]">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 m-4">
+            <h3 class="text-lg font-bold mb-4 flex justify-between items-center text-gray-800" id="edit-modal-title">
+                Edit Item
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+            </h3>
+            <form id="edit-data-form" onsubmit="saveEdit(event)">
+                <input type="hidden" id="edit-item-id">
+                <input type="hidden" id="edit-item-type">
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" id="edit-label-1">Name</label>
+                    <input type="text" id="edit-input-1" oninput="this.value = this.value.toUpperCase()" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500" required>
+                </div>
+                
+                <div class="mb-4 hidden" id="edit-field-2-container">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" id="edit-label-2">Additional Info</label>
+                    <input type="text" id="edit-input-2" oninput="this.value = this.value.toUpperCase()" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+
+                <div class="mb-4 hidden" id="edit-field-3-container">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Adviser</label>
+                    <select id="edit-input-3" class="w-full border-gray-300 border rounded-md p-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">None</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded font-medium transition">
+                    Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Firebase SDK Setup -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, addDoc, getDocs, updateDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // Global Variables
         let db, auth, currentUser, userId;
-        let allSchedules = []; // Holds the entire school's schedule across all sections for conflict checking
+        let allSchedules = []; 
+        let adminSubjects = [];
+        let adminTeachers = [];
+        let adminSections = [];
+        let adminShifts = {}; // Dynamic shifts from DB
+        let subjectColors = {}; // Store assigned colors for subjects
+        let currentViewMode = 'section'; // 'section' or 'teacher'
+        let lastUsedEntry = { subject: "", teacher: "" }; // Track the last used schedule combination
+        let cellHistory = {}; // Track history of slot values for localized restoration
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-school-app';
         
-        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-        const timeBlocks = [
-            { time: '7:00-7:15', mins: '15', type: 'routine', default: 'FLAG RAISING / DAILY ROUTINE' },
-            { time: '7:15-8:35', mins: '400', type: 'class' },
-            { time: '8:35-8:50', mins: '', type: 'break', default: 'Break' },
-            { time: '8:50-10:10', mins: '400', type: 'class' },
-            { time: '10:10-11:30', mins: '400', type: 'class' },
-            { time: '11:30-12:30', mins: '', type: 'lunch', default: 'Lunch Break' },
-            { time: '12:30-1:50', mins: '400', type: 'class' },
-            { time: '1:50-2:05', mins: '', type: 'break', default: 'Break' },
-            { time: '2:05-3:25', mins: '400', type: 'class' },
-            { time: '3:25-4:45', mins: '400', type: 'class' } // Sometimes 3:25-4:25, using broader block for layout
+        // Master list of sections to populate the admin dropdown
+        const masterSectionList = [
+            "GRADE 12 - STEM1", "GRADE 12 - STEM2", "GRADE 12 - STEM3",
+            "GRADE 12 - ABM1", "GRADE 12 - ABM2",
+            "GRADE 12 - HUMSS1", "GRADE 12 - HUMSS2", "GRADE 12 - HUMSS3", "GRADE 12 - HUMSS4", "GRADE 12 - HUMSS5",
+            "GRADE 12 - SPORTS", "GRADE 12 - ARTS AND DESIGN",
+            "GRADE 12 - TVL ICT", "GRADE 12 - TVL EIM", "GRADE 12 - TVL BPP", "GRADE 12 - TVL HE", "GRADE 12 - TVL IA", "GRADE 12 - TVL AFA",
+            "GRADE 12 - GAS1", "GRADE 12 - GAS2",
+            "GRADE 11 - STEM1", "GRADE 11 - STEM2", "GRADE 11 - ABM1", "GRADE 11 - HUMSS1", "GRADE 11 - GAS1",
+            "GRADE 11 - TVL ICT", "GRADE 11 - TVL EIM", "GRADE 11 - TVL BPP"
         ];
+        
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        
+        // This is now just for initial seeding if the DB is empty
+        const defaultShiftTemplates = {
+            'wholeDay': {
+                name: 'Whole Day (7:00 AM - 4:45 PM)',
+                blocks: [
+                    { time: '7:00-7:15', mins: '75', type: 'class' },
+                    { time: '7:15-8:35', mins: '400', type: 'class' },
+                    { time: '8:35-8:50', mins: '', type: 'break', default: 'Break' },
+                    { time: '8:50-10:10', mins: '400', type: 'class' },
+                    { time: '10:10-11:30', mins: '400', type: 'class' },
+                    { time: '11:30-12:30', mins: '', type: 'lunch', default: 'Lunch Break' },
+                    { time: '12:30-1:50', mins: '400', type: 'class' },
+                    { time: '1:50-2:05', mins: '', type: 'break', default: 'Break' },
+                    { time: '2:05-3:25', mins: '400', type: 'class' },
+                    { time: '3:25-4:45', mins: '400', type: 'class' }
+                ]
+            },
+            'morning': {
+                name: 'Morning Shift (6:30 AM - 12:45 PM)',
+                blocks: [
+                    { time: '6:30-7:30', mins: '300', type: 'class' },
+                    { time: '7:30-8:30', mins: '300', type: 'class' },
+                    { time: '8:30-8:45', mins: '', type: 'break', default: 'Break' },
+                    { time: '8:45-9:45', mins: '300', type: 'class' },
+                    { time: '9:45-10:45', mins: '300', type: 'class' },
+                    { time: '10:45-11:45', mins: '300', type: 'class' },
+                    { time: '11:45-12:45', mins: '300', type: 'class' }
+                ]
+            },
+            'afternoon': {
+                name: 'Afternoon Shift (12:45 PM - 7:00 PM)',
+                blocks: [
+                    { time: '12:45-1:45', mins: '300', type: 'class' },
+                    { time: '1:45-2:45', mins: '300', type: 'class' },
+                    { time: '2:45-3:00', mins: '', type: 'break', default: 'Break' },
+                    { time: '3:00-4:00', mins: '300', type: 'class' },
+                    { time: '4:00-5:00', mins: '300', type: 'class' },
+                    { time: '5:00-6:00', mins: '300', type: 'class' },
+                    { time: '6:00-7:00', mins: '300', type: 'class' }
+                ]
+            }
+        };
+        
+        let currentShift = 'wholeDay';
+        const colorPaletteCount = 16; // Number of classes defined in CSS
 
         // UI Initialization
-        document.getElementById('section-selector').addEventListener('change', (e) => {
-            document.getElementById('display-section').innerText = e.target.options[e.target.selectedIndex].text;
+        document.getElementById('shift-selector').addEventListener('change', (e) => {
+            currentShift = e.target.value;
             renderGrid();
         });
+
+        document.getElementById('section-selector').addEventListener('change', (e) => {
+            if(!e.target.value || currentViewMode !== 'section') return;
+            document.getElementById('display-name').innerText = e.target.options[e.target.selectedIndex].text;
+            
+            // Update Adviser Signature automatically
+            const sectionObj = adminSections.find(s => s.name === e.target.value);
+            const signatureEl = document.getElementById('adviser-signature');
+            if (sectionObj && sectionObj.adviser) {
+                signatureEl.innerText = `${sectionObj.adviser}, T1`;
+            } else {
+                signatureEl.innerText = "ADVISER NAME, T1";
+            }
+            
+            renderGrid();
+        });
+
+        document.getElementById('teacher-selector').addEventListener('change', (e) => {
+            if(!e.target.value || currentViewMode !== 'teacher') return;
+            document.getElementById('display-name').innerText = e.target.value;
+            document.getElementById('adviser-signature').innerText = e.target.value;
+            renderGrid();
+        });
+
+        window.setViewMode = function(mode) {
+            currentViewMode = mode;
+            const btnSec = document.getElementById('btn-view-section');
+            const btnTeach = document.getElementById('btn-view-teacher');
+            const conSec = document.getElementById('section-selector-container');
+            const conTeach = document.getElementById('teacher-selector-container');
+
+            if (mode === 'section') {
+                btnSec.className = "flex-1 bg-white shadow-sm text-blue-700 py-1.5 rounded text-sm font-bold transition";
+                btnTeach.className = "flex-1 text-gray-600 hover:text-gray-800 py-1.5 rounded text-sm font-bold transition";
+                conSec.classList.remove('hidden');
+                conTeach.classList.add('hidden');
+                
+                document.getElementById('print-header-title').innerText = 'CLASS PROGRAM';
+                document.getElementById('print-header-label').innerText = 'SHS Track/Strand:';
+                document.getElementById('section-selector').dispatchEvent(new Event('change'));
+            } else {
+                btnTeach.className = "flex-1 bg-white shadow-sm text-green-700 py-1.5 rounded text-sm font-bold transition";
+                btnSec.className = "flex-1 text-gray-600 hover:text-gray-800 py-1.5 rounded text-sm font-bold transition";
+                conTeach.classList.remove('hidden');
+                conSec.classList.add('hidden');
+                
+                document.getElementById('print-header-title').innerText = "TEACHER'S PROGRAM";
+                document.getElementById('print-header-label').innerText = 'Name of Teacher:';
+                document.getElementById('teacher-selector').dispatchEvent(new Event('change'));
+            }
+        }
 
         // Initialize Firebase securely based on provided environment
         async function initApp() {
             try {
-                const configStr = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
-                const firebaseConfig = JSON.parse(configStr);
-                
+                const firebaseConfig = {
+                    apiKey: "AIzaSyA6KNpldyO_BdZ-Jv51-8HUftTTekC9yAo",
+                    authDomain: "onhs-class-program.firebaseapp.com",
+                    projectId: "onhs-class-program",
+                    storageBucket: "onhs-class-program.firebasestorage.app",
+                    messagingSenderId: "604665326368",
+                    appId: "1:604665326368:web:3bb7dd6bd99492308b4545",
+                    measurementId: "G-S9WY7LV4CV"
+                };
+
                 // Fallback config for local dev/testing if needed, but normally injected
                 if(Object.keys(firebaseConfig).length === 0) {
                     console.warn("No Firebase config found. App will run in UI-only mode unless configured.");
@@ -275,6 +657,8 @@
                         userId = user.uid;
                         document.getElementById('save-status').innerHTML = '<i class="fas fa-check-circle text-green-400 mr-2"></i> Synced to Cloud';
                         setupDatabaseListener();
+                        setupAdminListeners();
+                        checkAndSeedDefaults();
                     }
                 });
 
@@ -288,7 +672,6 @@
         function setupDatabaseListener() {
             if (!currentUser) return;
             
-            // Rule 1: Correct path structure for private user data
             const scheduleRef = collection(db, 'artifacts', appId, 'users', userId, 'schedules');
             
             onSnapshot(scheduleRef, (snapshot) => {
@@ -297,48 +680,116 @@
                     allSchedules.push({ id: doc.id, ...doc.data() });
                 });
                 renderGrid();
+                renderWorkload(); // Update workload when schedules change
             }, (error) => {
                 console.error("Firestore error:", error);
             });
         }
 
+        async function checkAndSeedDefaults() {
+            if (!currentUser) return;
+            try {
+                // Seed Teachers
+                const teachersRef = collection(db, 'artifacts', appId, 'users', userId, 'teachers');
+                const tSnapshot = await getDocs(teachersRef);
+                if (tSnapshot.empty) {
+                    await window.loadDefaultTeachers(true);
+                }
+
+                // Seed Basic Non-Academic Subjects
+                const subjectsRef = collection(db, 'artifacts', appId, 'users', userId, 'subjects');
+                const subSnapshot = await getDocs(subjectsRef);
+                if (subSnapshot.empty) {
+                    const defaultSubjects = ["FLAG RAISING", "DAILY ROUTINE", "INDEPENDENT STUDY"];
+                    for (const sName of defaultSubjects) {
+                        await addDoc(subjectsRef, { name: sName });
+                    }
+                }
+
+                // Seed Sections
+                const sectionsRef = collection(db, 'artifacts', appId, 'users', userId, 'sections');
+                const sSnapshot = await getDocs(sectionsRef);
+                if (sSnapshot.empty) {
+                    const defaultSections = [
+                        "GRADE 12 - STEM1", "GRADE 12 - STEM2", "GRADE 12 - ABM1", 
+                        "GRADE 12 - ABM2", "GRADE 12 - HUMSS1", "GRADE 12 - HUMSS2", 
+                        "GRADE 12 - HUMSS3", "GRADE 12 - HUMSS4", "GRADE 12 - HUMSS5", 
+                        "GRADE 12 - SPORTS", "GRADE 12 - ARTS AND DESIGN", "GRADE 12 - TVL ICT", 
+                        "GRADE 12 - TVL EIM", "GRADE 12 - TVL BPP"
+                    ];
+                    for (const sName of defaultSections) {
+                        await addDoc(sectionsRef, { name: sName, adviser: "" });
+                    }
+                }
+
+                // Seed Shifts
+                const shiftsRef = collection(db, 'artifacts', appId, 'users', userId, 'shifts');
+                const shSnapshot = await getDocs(shiftsRef);
+                if (shSnapshot.empty) {
+                    for (const [shiftId, shiftData] of Object.entries(defaultShiftTemplates)) {
+                        await setDoc(doc(db, 'artifacts', appId, 'users', userId, 'shifts', shiftId), shiftData);
+                    }
+                }
+            } catch (err) {
+                console.error("Error checking defaults:", err);
+            }
+        }
+
+        function assignSubjectColors() {
+            subjectColors = {};
+            let colorIndex = 0;
+            
+            // Extract unique subjects from all schedules
+            const uniqueSubjects = [...new Set(allSchedules.map(s => s.subject))].filter(Boolean);
+            
+            // You can optionally sort them to ensure consistent assignment across reloads
+            uniqueSubjects.sort().forEach(subject => {
+                subjectColors[subject] = `color-${colorIndex % colorPaletteCount}`;
+                colorIndex++;
+            });
+        }
+
         // Render the timetable
         window.renderGrid = function() {
+            assignSubjectColors(); // Re-evaluate colors before rendering
+            
             const currentSection = document.getElementById('section-selector').value;
+            const currentTeacher = document.getElementById('teacher-selector').value;
             const tbody = document.getElementById('schedule-body');
             tbody.innerHTML = '';
 
-            timeBlocks.forEach(block => {
+            // Use dynamic shift templates from DB, fallback to empty array if not loaded yet
+            const activeTimeBlocks = adminShifts[currentShift] ? adminShifts[currentShift].blocks : [];
+
+            if (!activeTimeBlocks || activeTimeBlocks.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-500">Loading schedule templates or template is empty...</td></tr>';
+                return;
+            }
+
+            activeTimeBlocks.forEach((block, index) => {
                 const tr = document.createElement('tr');
-                
+                tr.className = "hover:bg-gray-50 transition-colors";
+
                 // Time Column
                 const tdTime = document.createElement('td');
-                tdTime.className = "border border-gray-300 p-2 font-bold whitespace-nowrap";
+                tdTime.className = "border border-gray-300 p-2 font-bold text-gray-700 whitespace-nowrap";
                 tdTime.innerText = block.time;
                 tr.appendChild(tdTime);
 
                 // Mins Column
                 const tdMins = document.createElement('td');
-                tdMins.className = "border border-gray-300 p-2";
-                tdMins.innerText = block.mins;
+                tdMins.className = "border border-gray-300 p-2 text-gray-600";
+                tdMins.innerText = block.mins || '';
                 tr.appendChild(tdMins);
 
                 // Days Columns
-                if (block.type === 'routine' || block.type === 'break' || block.type === 'lunch') {
-                    // Special rows that span across or have fixed values
-                    if(block.type === 'routine') {
-                        tr.innerHTML += `<td class="border border-gray-300 p-2 font-bold bg-gray-50 text-gray-600">FLAG RAISING CEREMONY</td>`;
-                        for(let i=1; i<5; i++) {
-                            tr.innerHTML += `<td class="border border-gray-300 p-2 font-bold bg-gray-50 text-gray-600">DAILY ROUTINE</td>`;
-                        }
-                    } else {
-                        // Break / Lunch spans all 5 days
-                        const tdSpecial = document.createElement('td');
-                        tdSpecial.className = "border border-gray-300 p-2 font-bold bg-gray-200 text-gray-600 tracking-widest";
-                        tdSpecial.colSpan = 5;
-                        tdSpecial.innerText = block.default;
-                        tr.appendChild(tdSpecial);
-                    }
+                if (block.type === 'break' || block.type === 'lunch') {
+                    // Break / Lunch spans all 5 days
+                    const tdSpecial = document.createElement('td');
+                    tdSpecial.className = "border border-gray-300 p-2 font-bold bg-gray-200 text-gray-600 tracking-widest uppercase text-sm";
+                    tdSpecial.colSpan = 5;
+                    tdSpecial.innerText = block.default || 'BREAK';
+                    tr.appendChild(tdSpecial);
                 } else {
                     // Editable Class Cells
                     days.forEach(day => {
@@ -346,15 +797,30 @@
                         td.className = "border border-gray-300 p-2 schedule-cell relative h-16";
                         td.onclick = () => window.openModal(day, block.time);
 
-                        // Find entry for this specific cell
-                        const entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === block.time);
+                        // Find entry for this specific cell based on view mode
+                        let entry;
+                        if (currentViewMode === 'section') {
+                            entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === block.time);
+                        } else {
+                            entry = allSchedules.find(s => s.teacher === currentTeacher && s.day === day && s.time === block.time);
+                        }
                         
                         if (entry) {
+                            const colorClass = subjectColors[entry.subject] || 'bg-blue-50'; // Fallback if no color
+                            let subtext = currentViewMode === 'section' ? entry.teacher : entry.section;
+                            
+                            // Leave teacher area blank if N/A is selected in section view
+                            if (currentViewMode === 'section' && entry.teacher.toUpperCase() === 'N/A') {
+                                subtext = '';
+                            }
+                            
+                            const subtextHtml = subtext ? `<div class="text-xs text-gray-800 mt-1 uppercase font-semibold">- ${subtext} -</div>` : '';
+                            
                             td.innerHTML = `
-                                <div class="font-bold text-gray-800 leading-tight">${entry.subject}</div>
-                                <div class="text-xs text-blue-700 mt-1 uppercase">- ${entry.teacher} -</div>
+                                <div class="font-bold text-gray-900 leading-tight">${entry.subject}</div>
+                                ${subtextHtml}
                             `;
-                            td.classList.add('bg-blue-50');
+                            td.classList.add(colorClass);
                         } else {
                             td.innerHTML = `<span class="text-gray-300 no-print text-xs"><i class="fas fa-plus"></i> Add</span>`;
                         }
@@ -368,27 +834,116 @@
         // Modal Logic
         window.openModal = function(day, time) {
             const currentSection = document.getElementById('section-selector').value;
-            document.getElementById('modal-section').innerText = currentSection;
+            const currentTeacher = document.getElementById('teacher-selector').value;
+            
+            let modalSection = currentViewMode === 'section' ? currentSection : (currentTeacher || 'Unknown');
+            
+            document.getElementById('modal-context-label').innerText = currentViewMode === 'section' ? 'Section:' : 'Teacher:';
+            document.getElementById('modal-section').innerText = modalSection;
             document.getElementById('modal-day').innerText = day;
             document.getElementById('modal-time').innerText = time;
             document.getElementById('entry-day').value = day;
             document.getElementById('entry-time').value = time;
 
-            // Check if existing entry exists to pre-fill
-            const entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === time);
+            const secSelect = document.getElementById('entry-section');
+            const teachInput = document.getElementById('entry-teacher');
+
+            // Find existing entry based on view mode
+            let entry;
+            if (currentViewMode === 'section') {
+                entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === time);
+            } else {
+                entry = allSchedules.find(s => s.teacher === currentTeacher && s.day === day && s.time === time);
+            }
+
+            // Unique key for tracking changes in this specific block/slot
+            const cellKey = `${currentViewMode === 'section' ? currentSection : (currentTeacher || 'Unknown')}_${day}_${time}`;
+
+            // Quick Fill Controller (Shows if block is currently empty and we have a recently saved value)
+            const quickFillCont = document.getElementById('quick-fill-container');
+            if (quickFillCont) {
+                if (!entry && lastUsedEntry.subject && lastUsedEntry.teacher) {
+                    quickFillCont.classList.remove('hidden');
+                    document.getElementById('quick-fill-text').innerText = `⚡ Quick Fill: ${lastUsedEntry.subject} (${lastUsedEntry.teacher})`;
+                } else {
+                    quickFillCont.classList.add('hidden');
+                }
+            }
+
+            // Restore Previous Value Controller (Shows if this cell has historical saved data)
+            const restoreCont = document.getElementById('restore-container');
+            if (restoreCont) {
+                if (cellHistory[cellKey]) {
+                    restoreCont.classList.remove('hidden');
+                    document.getElementById('restore-text').innerText = `↩️ Restore previous: ${cellHistory[cellKey].subject} (${cellHistory[cellKey].teacher})`;
+                } else {
+                    restoreCont.classList.add('hidden');
+                }
+            }
             
             if (entry) {
+                secSelect.value = entry.section;
                 document.getElementById('entry-subject').value = entry.subject;
-                document.getElementById('entry-teacher').value = entry.teacher;
+                teachInput.value = entry.teacher;
                 document.getElementById('btn-delete').classList.remove('hidden');
             } else {
+                secSelect.value = currentViewMode === 'section' ? currentSection : '';
                 document.getElementById('entry-subject').value = '';
-                document.getElementById('entry-teacher').value = '';
+                teachInput.value = currentViewMode === 'teacher' ? currentTeacher : '';
                 document.getElementById('btn-delete').classList.add('hidden');
             }
 
+            // Configure readonly states based on view mode
+            if (currentViewMode === 'section') {
+                secSelect.disabled = true;
+                secSelect.classList.add('bg-gray-100');
+                teachInput.disabled = false;
+                teachInput.classList.remove('bg-gray-100');
+            } else {
+                teachInput.disabled = true;
+                teachInput.classList.add('bg-gray-100');
+                secSelect.disabled = false;
+                secSelect.classList.remove('bg-gray-100');
+            }
+
+            // Update datalists to apply any filters based on pre-filled entries
+            window.updateDataLists();
+
             document.getElementById('editor-modal').classList.remove('hidden');
-            document.getElementById('entry-subject').focus();
+            
+            // Auto focus respective field
+            if (currentViewMode === 'section') {
+                document.getElementById('entry-subject').focus();
+            } else {
+                secSelect.focus();
+            }
+        }
+
+        window.applyQuickFill = function() {
+            if (lastUsedEntry.subject) {
+                document.getElementById('entry-subject').value = lastUsedEntry.subject;
+            }
+            if (lastUsedEntry.teacher) {
+                document.getElementById('entry-teacher').value = lastUsedEntry.teacher;
+            }
+            window.updateDataLists();
+            document.getElementById('quick-fill-container').classList.add('hidden');
+        }
+
+        window.applyRestore = function() {
+            const day = document.getElementById('entry-day').value;
+            const time = document.getElementById('entry-time').value;
+            const currentSection = document.getElementById('section-selector').value;
+            const currentTeacher = document.getElementById('teacher-selector').value;
+            const cellKey = `${currentViewMode === 'section' ? currentSection : (currentTeacher || 'Unknown')}_${day}_${time}`;
+            
+            const prev = cellHistory[cellKey];
+            if (prev) {
+                document.getElementById('entry-subject').value = prev.subject;
+                document.getElementById('entry-teacher').value = prev.teacher;
+                window.updateDataLists();
+                document.getElementById('restore-container').classList.add('hidden');
+            }
         }
 
         window.closeModal = function() {
@@ -409,24 +964,59 @@
             e.preventDefault();
             if (!currentUser) return;
 
-            const section = document.getElementById('section-selector').value;
             const day = document.getElementById('entry-day').value;
             const time = document.getElementById('entry-time').value;
             const subject = document.getElementById('entry-subject').value.trim();
             const teacher = document.getElementById('entry-teacher').value.trim();
+            const section = document.getElementById('entry-section').value;
 
-            // CONFLICT ENGINE
-            const conflict = allSchedules.find(s => 
-                s.day === day && 
-                s.time === time && 
-                s.teacher.toLowerCase() === teacher.toLowerCase() && 
-                s.section !== section
-            );
-
-            if (conflict) {
-                showAlert(`Scheduling Conflict Detected!\n\nTeacher ${teacher.toUpperCase()} is already assigned to teach ${conflict.subject} in section ${conflict.section} at this exact day and time.`);
+            if(!section || !teacher || !subject) {
+                showAlert("Please fill in all fields.");
                 return;
             }
+
+            // CONFLICT ENGINE
+            let teacherConflict = null;
+            
+            // Skip teacher conflict check if N/A is selected
+            if (teacher.toUpperCase() !== 'N/A') {
+                teacherConflict = allSchedules.find(s => 
+                    s.day === day && 
+                    s.time === time && 
+                    s.teacher.toLowerCase() === teacher.toLowerCase() && 
+                    s.section !== section
+                );
+            }
+
+            if (teacherConflict) {
+                showAlert(`Teacher Conflict Detected!\n\nTeacher ${teacher.toUpperCase()} is already assigned to teach ${teacherConflict.subject} in section ${teacherConflict.section} at this exact day and time.`);
+                return;
+            }
+
+            const sectionConflict = allSchedules.find(s => 
+                s.day === day && 
+                s.time === time && 
+                s.section === section && 
+                s.teacher.toLowerCase() !== teacher.toLowerCase()
+            );
+
+            if (sectionConflict) {
+                showAlert(`Section Conflict Detected!\n\nSection ${section} already has a class (${sectionConflict.subject} with ${sectionConflict.teacher}) at this time. Please clear it first if you intend to overwrite.`);
+                return;
+            }
+
+            // Save old state into history before replacing
+            const cellKey = `${section}_${day}_${time}`;
+            const existingEntry = allSchedules.find(s => s.section === section && s.day === day && s.time === time);
+            if (existingEntry) {
+                cellHistory[cellKey] = {
+                    subject: existingEntry.subject,
+                    teacher: existingEntry.teacher
+                };
+            }
+
+            // Save this entry to the global Quick Fill state
+            lastUsedEntry = { subject, teacher };
 
             // Save to Firebase
             document.getElementById('save-status').innerHTML = '<i class="fas fa-spinner fa-spin text-yellow-300 mr-2"></i> Saving...';
@@ -456,9 +1046,22 @@
         window.deleteSchedule = async function() {
             if (!currentUser) return;
             
-            const section = document.getElementById('section-selector').value;
+            const section = document.getElementById('entry-section').value;
             const day = document.getElementById('entry-day').value;
             const time = document.getElementById('entry-time').value;
+            
+            if(!section) return;
+
+            // Preserve current slot data in history for potential manual restore
+            const existingEntry = allSchedules.find(s => s.section === section && s.day === day && s.time === time);
+            if (existingEntry) {
+                const cellKey = `${section}_${day}_${time}`;
+                cellHistory[cellKey] = {
+                    subject: existingEntry.subject,
+                    teacher: existingEntry.teacher
+                };
+            }
+
             const docId = `${section}_${day}_${time.replace(':','').replace('-','')}`;
 
             try {
@@ -467,6 +1070,898 @@
                 closeModal();
             } catch (error) {
                 console.error("Delete error:", error);
+            }
+        }
+
+        // --- Admin & Datalist Features ---
+        
+        window.openAdminLogin = function() {
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+            document.getElementById('admin-password').value = '';
+            setTimeout(() => document.getElementById('admin-password').focus(), 100);
+        }
+
+        window.closeAdminLogin = function() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        }
+
+        window.verifyAdmin = function(e) {
+            e.preventDefault();
+            const pw = document.getElementById('admin-password').value;
+            if (pw === 'abcd1234') {
+                closeAdminLogin();
+                document.getElementById('admin-dashboard-modal').classList.remove('hidden');
+            } else {
+                showAlert('Incorrect password. Access denied.');
+            }
+        }
+
+        window.closeAdminDashboard = function() {
+            document.getElementById('admin-dashboard-modal').classList.add('hidden');
+        }
+
+        function setupAdminListeners() {
+            if (!currentUser) return;
+            
+            // Subjects Listener
+            const subjectsRef = collection(db, 'artifacts', appId, 'users', userId, 'subjects');
+            onSnapshot(subjectsRef, (snapshot) => {
+                adminSubjects = [];
+                snapshot.forEach(doc => adminSubjects.push({ id: doc.id, ...doc.data() }));
+                renderAdminLists();
+                updateDataLists();
+            }, (error) => console.error("Subjects error:", error));
+
+            // Teachers Listener
+            const teachersRef = collection(db, 'artifacts', appId, 'users', userId, 'teachers');
+            onSnapshot(teachersRef, (snapshot) => {
+                adminTeachers = [];
+                snapshot.forEach(doc => adminTeachers.push({ id: doc.id, ...doc.data() }));
+                renderAdminLists();
+                updateTeacherDropdown();
+                updateDataLists();
+                renderWorkload(); // Update workload when teachers change
+            }, (error) => console.error("Teachers error:", error));
+
+            // Sections Listener
+            const sectionsRef = collection(db, 'artifacts', appId, 'users', userId, 'sections');
+            onSnapshot(sectionsRef, (snapshot) => {
+                adminSections = [];
+                snapshot.forEach(doc => adminSections.push({ id: doc.id, ...doc.data() }));
+                renderAdminLists();
+                updateSectionDropdown();
+                updateAdminSectionDropdown();
+            }, (error) => console.error("Sections error:", error));
+
+            // Shifts Listener
+            const shiftsRef = collection(db, 'artifacts', appId, 'users', userId, 'shifts');
+            onSnapshot(shiftsRef, (snapshot) => {
+                adminShifts = {};
+                snapshot.forEach(doc => {
+                    adminShifts[doc.id] = doc.data();
+                });
+                updatePublicShiftSelector();
+                updateAdminShiftSelector();
+                renderAdminShiftBlocks();
+                renderGrid(); // Re-render grid when templates change
+            }, (error) => console.error("Shifts error:", error));
+        }
+
+        function updatePublicShiftSelector() {
+            const selector = document.getElementById('shift-selector');
+            const currentVal = selector.value;
+            selector.innerHTML = '';
+            
+            Object.keys(adminShifts).forEach(shiftId => {
+                const opt = document.createElement('option');
+                opt.value = shiftId;
+                opt.text = adminShifts[shiftId].name;
+                selector.appendChild(opt);
+            });
+
+            if (currentVal && adminShifts[currentVal]) {
+                selector.value = currentVal;
+            }
+        }
+
+        function updateAdminShiftSelector() {
+            const selector = document.getElementById('admin-shift-selector');
+            if(!selector) return;
+            const currentVal = selector.value;
+            selector.innerHTML = '';
+            
+            Object.keys(adminShifts).forEach(shiftId => {
+                const opt = document.createElement('option');
+                opt.value = shiftId;
+                opt.text = adminShifts[shiftId].name;
+                selector.appendChild(opt);
+            });
+
+            if (currentVal && adminShifts[currentVal]) {
+                selector.value = currentVal;
+            } else if (Object.keys(adminShifts).length > 0) {
+                selector.selectedIndex = 0;
+            }
+        }
+
+        window.addShiftTemplate = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            
+            const nameInput = document.getElementById('new-shift-name');
+            const name = nameInput.value.trim();
+            if(!name) return;
+
+            // Create a safe ID from the name (e.g. "Night Shift" -> "nightshift")
+            const shiftId = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+            
+            if (adminShifts[shiftId]) {
+                showAlert("A shift template with a similar name already exists.");
+                return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'shifts', shiftId);
+                await setDoc(docRef, {
+                    name: name,
+                    blocks: [] // Start with an empty list of timeblocks
+                });
+                nameInput.value = '';
+            } catch (err) {
+                console.error("Failed to create shift template", err);
+                showAlert("Failed to create shift template.");
+            }
+        }
+
+        window.confirmDeleteShiftTemplate = function() {
+            const shiftId = document.getElementById('admin-shift-selector').value;
+            if(!shiftId) return;
+            
+            document.getElementById('confirm-title').innerText = "Delete Shift Template?";
+            document.getElementById('confirm-message').innerText = "Are you sure you want to delete this shift template? This will remove all its time blocks.";
+            document.getElementById('confirm-action-btn').onclick = executeDeleteShiftTemplate;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        window.executeDeleteShiftTemplate = async function() {
+            if(!currentUser) return;
+            const shiftId = document.getElementById('admin-shift-selector').value;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'shifts', shiftId);
+                await deleteDoc(docRef);
+                closeConfirmModal();
+                btn.innerHTML = 'Confirm';
+                btn.disabled = false;
+            } catch(err) {
+                console.error("Failed to delete shift template", err);
+                closeConfirmModal();
+                btn.innerHTML = 'Confirm';
+                btn.disabled = false;
+                showAlert("Failed to delete shift template.");
+            }
+        }
+
+        window.renderAdminShiftBlocks = function() {
+            const shiftId = document.getElementById('admin-shift-selector').value;
+            const ul = document.getElementById('admin-shift-blocks-list');
+            if (!ul) return;
+            ul.innerHTML = '';
+
+            if (!shiftId || !adminShifts[shiftId] || !adminShifts[shiftId].blocks || adminShifts[shiftId].blocks.length === 0) {
+                ul.innerHTML = '<li class="p-4 text-gray-500 text-center text-sm">No blocks found. Add a new time block below.</li>';
+                return;
+            }
+
+            adminShifts[shiftId].blocks.forEach((block, index) => {
+                const badgeColor = block.type === 'class' ? 'bg-blue-100 text-blue-800' : (block.type === 'break' ? 'bg-orange-100 text-orange-800' : 'bg-green-100 text-green-800');
+                
+                ul.innerHTML += `
+                    <li class="p-3 flex justify-between items-center hover:bg-gray-100 bg-white transition border-b border-gray-100 last:border-0">
+                        <div>
+                            <span class="font-bold text-gray-800 text-sm">${block.time}</span>
+                            <span class="text-xs px-2 py-0.5 rounded-full ml-2 ${badgeColor}">${block.type.toUpperCase()}</span>
+                            <div class="text-xs text-gray-500 mt-1">Mins: ${block.mins || 'N/A'} ${block.default ? `| Label: ${block.default}` : ''}</div>
+                        </div>
+                        <div class="flex space-x-1">
+                            <button type="button" onclick="deleteShiftBlock('${shiftId}', ${index})" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded transition" title="Delete Block"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </li>
+                `;
+            });
+        }
+
+        window.addShiftBlock = async function(e) {
+            e.preventDefault();
+            if(!currentUser) return;
+            
+            const shiftId = document.getElementById('admin-shift-selector').value;
+            if(!shiftId) return;
+
+            const time = document.getElementById('new-block-time').value.trim();
+            const mins = document.getElementById('new-block-mins').value.trim();
+            const type = document.getElementById('new-block-type').value;
+            const def = document.getElementById('new-block-default').value.trim();
+
+            const newBlock = {
+                time: time,
+                mins: mins,
+                type: type
+            };
+            if(def) newBlock.default = def;
+
+            try {
+                // Get current blocks, add new, and update doc
+                const currentShift = adminShifts[shiftId];
+                const updatedBlocks = [...(currentShift.blocks || []), newBlock];
+                
+                // Note: Real apps might want sorting logic here based on time string, 
+                // but for now we just append to the end.
+                
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'shifts', shiftId);
+                await updateDoc(docRef, { blocks: updatedBlocks });
+                
+                // Clear form
+                document.getElementById('new-block-time').value = '';
+                document.getElementById('new-block-mins').value = '';
+                document.getElementById('new-block-default').value = '';
+                
+            } catch (err) {
+                console.error("Failed to add block", err);
+                showAlert("Failed to add time block.");
+            }
+        }
+
+        window.deleteShiftBlock = async function(shiftId, index) {
+            if(!currentUser) return;
+            
+            try {
+                const currentShift = adminShifts[shiftId];
+                if (!currentShift || !currentShift.blocks) return;
+
+                const updatedBlocks = [...currentShift.blocks];
+                updatedBlocks.splice(index, 1);
+
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, 'shifts', shiftId);
+                await updateDoc(docRef, { blocks: updatedBlocks });
+            } catch (err) {
+                console.error("Failed to delete block", err);
+                showAlert("Failed to delete time block.");
+            }
+        }
+
+        function updateSectionDropdown() {
+            const selector = document.getElementById('section-selector');
+            const entrySelector = document.getElementById('entry-section');
+            const currentVal = selector.value;
+            
+            selector.innerHTML = '';
+            entrySelector.innerHTML = '<option value="" disabled selected>Select a section...</option>';
+            
+            if (adminSections.length === 0) {
+                selector.innerHTML = '<option value="">No sections available</option>';
+                return;
+            }
+
+            adminSections.sort((a,b) => a.name.localeCompare(b.name)).forEach(sec => {
+                const opt = document.createElement('option');
+                opt.value = sec.name;
+                opt.text = sec.name;
+                selector.appendChild(opt);
+                
+                const optEntry = document.createElement('option');
+                optEntry.value = sec.name;
+                optEntry.text = sec.name;
+                entrySelector.appendChild(optEntry);
+            });
+
+            if (currentVal && adminSections.find(s => s.name === currentVal)) {
+                selector.value = currentVal;
+            } else {
+                selector.selectedIndex = 0;
+                if (currentViewMode === 'section') selector.dispatchEvent(new Event('change'));
+            }
+        }
+
+        function updateAdminSectionDropdown() {
+            const select = document.getElementById('new-section-name');
+            if (!select) return;
+
+            const currentVal = select.value;
+            select.innerHTML = '<option value="" disabled selected>Select a Section to Add...</option>';
+            
+            const existingSections = adminSections.map(s => s.name);
+            
+            // Filter out sections that have already been created
+            const availableSections = masterSectionList.filter(s => !existingSections.includes(s));
+            
+            if (availableSections.length === 0) {
+                select.innerHTML = '<option value="" disabled selected>All standard sections added!</option>';
+                return;
+            }
+
+            availableSections.forEach(sec => {
+                const opt = document.createElement('option');
+                opt.value = sec;
+                opt.text = sec;
+                select.appendChild(opt);
+            });
+
+            // Keep the previous selection if it's still available
+            if (availableSections.includes(currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function updateTeacherDropdown() {
+            const selector = document.getElementById('teacher-selector');
+            const currentVal = selector.value;
+            selector.innerHTML = '';
+            
+            if (adminTeachers.length === 0) {
+                selector.innerHTML = '<option value="">No teachers available</option>';
+                return;
+            }
+
+            adminTeachers.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.name;
+                opt.text = t.name;
+                selector.appendChild(opt);
+            });
+
+            // Always add N/A to the teacher view selector
+            const optNA = document.createElement('option');
+            optNA.value = 'N/A';
+            optNA.text = 'N/A (No Teacher)';
+            selector.appendChild(optNA);
+
+            if (currentVal && (adminTeachers.find(t => t.name === currentVal) || currentVal === 'N/A')) {
+                selector.value = currentVal;
+            } else {
+                selector.selectedIndex = 0;
+                if (currentViewMode === 'teacher') selector.dispatchEvent(new Event('change'));
+            }
+        }
+
+        function renderAdminLists() {
+            // Render Sections
+            const secUl = document.getElementById('admin-sections-list');
+            if (secUl) {
+                secUl.innerHTML = '';
+                if(adminSections.length === 0) secUl.innerHTML = '<li class="p-4 text-gray-500 text-center text-sm">No sections added yet.</li>';
+                adminSections.sort((a,b) => a.name.localeCompare(b.name)).forEach(s => {
+                    const adviserText = s.adviser ? `<span class="text-xs text-purple-600 bg-purple-100 px-2 py-0.5 rounded-full ml-2">Adv: ${s.adviser}</span>` : '';
+                    secUl.innerHTML += `
+                        <li class="p-3 flex justify-between items-center hover:bg-gray-100 bg-white transition border-b border-gray-100 last:border-0">
+                            <div>
+                                <span class="font-medium text-gray-800">${s.name}</span>
+                                ${adviserText}
+                            </div>
+                            <div class="flex space-x-1">
+                                <button type="button" onclick="openEditModal('${s.id}', 'section')" class="text-blue-400 hover:text-blue-600 hover:bg-blue-50 p-2 rounded transition"><i class="fas fa-edit"></i></button>
+                                <button type="button" onclick="deleteSection('${s.id}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </li>
+                    `;
+                });
+            }
+
+            // Update New Section Adviser dropdown dynamically (Filter out assigned advisers)
+            const newAdviserSelect = document.getElementById('new-section-adviser');
+            if (newAdviserSelect) {
+                const currentVal = newAdviserSelect.value;
+                newAdviserSelect.innerHTML = '<option value="">Select Adviser (Optional)</option>';
+                
+                // Get list of all currently assigned advisers
+                const assignedAdvisers = adminSections.map(s => s.adviser).filter(a => a);
+                
+                // Filter out teachers who are already advisers
+                const availableTeachers = adminTeachers.filter(t => !assignedAdvisers.includes(t.name));
+
+                availableTeachers.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                    newAdviserSelect.innerHTML += `<option value="${t.name}">${t.name}</option>`;
+                });
+                
+                // Keep selection if they are still available
+                if(currentVal && availableTeachers.find(t => t.name === currentVal)) {
+                    newAdviserSelect.value = currentVal;
+                }
+            }
+
+            // Render Subjects
+            const subjUl = document.getElementById('admin-subjects-list');
+            if (subjUl) {
+                subjUl.innerHTML = '';
+                if(adminSubjects.length === 0) subjUl.innerHTML = '<li class="p-4 text-gray-500 text-center text-sm">No subjects added yet.</li>';
+                adminSubjects.sort((a,b) => a.name.localeCompare(b.name)).forEach(s => {
+                    subjUl.innerHTML += `
+                        <li class="p-3 flex justify-between items-center hover:bg-gray-100 bg-white transition border-b border-gray-100 last:border-0">
+                            <span class="font-medium text-gray-800">${s.name}</span>
+                            <div class="flex space-x-1">
+                                <button type="button" onclick="openEditModal('${s.id}', 'subject')" class="text-blue-400 hover:text-blue-600 hover:bg-blue-50 p-2 rounded transition"><i class="fas fa-edit"></i></button>
+                                <button type="button" onclick="deleteSubject('${s.id}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </li>
+                    `;
+                });
+            }
+
+            // Render Teachers
+            const teachUl = document.getElementById('admin-teachers-list');
+            if (teachUl) {
+                teachUl.innerHTML = '';
+                if(adminTeachers.length === 0) teachUl.innerHTML = '<li class="p-4 text-gray-500 text-center text-sm">No teachers added yet.</li>';
+                adminTeachers.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                    const subjectsList = t.subjects && t.subjects.length > 0 ? t.subjects.join(', ') : '<span class="italic text-gray-400">No subjects specified</span>';
+                    teachUl.innerHTML += `
+                        <li class="p-3 flex justify-between items-center hover:bg-gray-100 bg-white transition border-b border-gray-100 last:border-0">
+                            <div>
+                                <div class="font-medium text-gray-800">${t.name}</div>
+                                <div class="text-xs text-gray-500 mt-1"><i class="fas fa-book-open text-gray-400 mr-1"></i> ${subjectsList}</div>
+                            </div>
+                            <div class="flex space-x-1 items-start">
+                                <button type="button" onclick="openEditModal('${t.id}', 'teacher')" class="text-blue-400 hover:text-blue-600 hover:bg-blue-50 p-2 rounded transition"><i class="fas fa-edit"></i></button>
+                                <button type="button" onclick="deleteTeacher('${t.id}')" class="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded transition"><i class="fas fa-trash"></i></button>
+                            </div>
+                        </li>
+                    `;
+                });
+            }
+        }
+
+        window.updateDataLists = function() {
+            const subjList = document.getElementById('subjects-list');
+            const teachList = document.getElementById('teachers-list');
+            if (!subjList || !teachList) return;
+
+            const selectedSubject = document.getElementById('entry-subject').value.trim().toUpperCase();
+            const selectedTeacher = document.getElementById('entry-teacher').value.trim().toUpperCase();
+
+            subjList.innerHTML = '';
+            teachList.innerHTML = '';
+
+            // Filter Subjects based on entered Teacher
+            let subjectsToDisplay = [];
+            if (selectedTeacher) {
+                const teacherObj = adminTeachers.find(t => t.name.toUpperCase() === selectedTeacher);
+                if (teacherObj && teacherObj.subjects && teacherObj.subjects.length > 0) {
+                    subjectsToDisplay = teacherObj.subjects.map(s => s.toUpperCase());
+                } else {
+                    subjectsToDisplay = adminSubjects.map(s => s.name.toUpperCase());
+                }
+            } else {
+                subjectsToDisplay = adminSubjects.map(s => s.name.toUpperCase());
+            }
+
+            // Remove duplicates and populate subjects
+            [...new Set(subjectsToDisplay)].sort().forEach(subjName => {
+                const option = document.createElement('option');
+                option.value = subjName;
+                subjList.appendChild(option);
+            });
+
+            // Filter Teachers based on entered Subject
+            let teachersToDisplay = adminTeachers;
+            if (selectedSubject) {
+                teachersToDisplay = adminTeachers.filter(t => 
+                    t.subjects && t.subjects.map(s => s.toUpperCase()).includes(selectedSubject)
+                );
+            }
+
+            // Populate teachers
+            teachersToDisplay.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                const option = document.createElement('option');
+                option.value = t.name;
+                teachList.appendChild(option);
+            });
+            
+            // Always add N/A option
+            const optionNA = document.createElement('option');
+            optionNA.value = 'N/A';
+            teachList.appendChild(optionNA);
+        }
+
+        window.addSubject = async function(e) {
+            e.preventDefault();
+            const input = document.getElementById('new-subject-name');
+            const name = input.value.trim().toUpperCase();
+            if(!name || !currentUser) return;
+
+            if (adminSubjects.some(s => s.name === name)) {
+                showAlert(`Subject "${name}" already exists!`);
+                return;
+            }
+
+            try {
+                const ref = collection(db, 'artifacts', appId, 'users', userId, 'subjects');
+                await addDoc(ref, { name });
+                input.value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to add subject.");
+            }
+        }
+
+        window.deleteSubject = async function(id) {
+            if(!currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'subjects', id));
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to delete subject.");
+            }
+        }
+
+        // --- Sections Management ---
+        window.addSection = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-section-name').value.trim().toUpperCase();
+            const adviser = document.getElementById('new-section-adviser').value;
+            if(!name || !currentUser) return;
+
+            if (adminSections.some(s => s.name === name)) {
+                showAlert(`Section "${name}" already exists!`);
+                return;
+            }
+
+            try {
+                const ref = collection(db, 'artifacts', appId, 'users', userId, 'sections');
+                await addDoc(ref, { name, adviser });
+                document.getElementById('new-section-name').value = '';
+                document.getElementById('new-section-adviser').value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to add section.");
+            }
+        }
+
+        window.deleteSection = async function(id) {
+            if(!currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'sections', id));
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to delete section.");
+            }
+        }
+
+        // --- Edit Functionality ---
+        window.openEditModal = function(id, type) {
+            document.getElementById('edit-item-id').value = id;
+            document.getElementById('edit-item-type').value = type;
+            
+            const field2Container = document.getElementById('edit-field-2-container');
+            const field3Container = document.getElementById('edit-field-3-container');
+            
+            field2Container.classList.add('hidden');
+            field3Container.classList.add('hidden');
+
+            if (type === 'subject') {
+                const subj = adminSubjects.find(s => s.id === id);
+                document.getElementById('edit-modal-title').innerHTML = 'Edit Subject';
+                document.getElementById('edit-label-1').innerText = 'Subject Name';
+                document.getElementById('edit-input-1').value = subj.name;
+            } 
+            else if (type === 'teacher') {
+                const teacher = adminTeachers.find(t => t.id === id);
+                document.getElementById('edit-modal-title').innerHTML = 'Edit Teacher';
+                document.getElementById('edit-label-1').innerText = 'Teacher Name';
+                document.getElementById('edit-input-1').value = teacher.name;
+                
+                document.getElementById('edit-label-2').innerText = 'Subjects (comma-separated)';
+                document.getElementById('edit-input-2').value = teacher.subjects ? teacher.subjects.join(', ') : '';
+                field2Container.classList.remove('hidden');
+            }
+            else if (type === 'section') {
+                const section = adminSections.find(s => s.id === id);
+                document.getElementById('edit-modal-title').innerHTML = 'Edit Section';
+                document.getElementById('edit-label-1').innerText = 'Section Name';
+                document.getElementById('edit-input-1').value = section.name;
+                
+                // Populate edit modal adviser dropdown
+                const editAdviserSelect = document.getElementById('edit-input-3');
+                editAdviserSelect.innerHTML = '<option value="">None</option>';
+                
+                const assignedAdvisers = adminSections.map(s => s.adviser).filter(a => a);
+                
+                // Show available teachers PLUS the current adviser for this specific section
+                const availableTeachers = adminTeachers.filter(t => 
+                    !assignedAdvisers.includes(t.name) || t.name === section.adviser
+                );
+
+                availableTeachers.sort((a,b) => a.name.localeCompare(b.name)).forEach(t => {
+                    editAdviserSelect.innerHTML += `<option value="${t.name}">${t.name}</option>`;
+                });
+                
+                editAdviserSelect.value = section.adviser || "";
+                field3Container.classList.remove('hidden');
+            }
+
+            document.getElementById('edit-data-modal').classList.remove('hidden');
+        }
+
+        window.closeEditModal = function() {
+            document.getElementById('edit-data-modal').classList.add('hidden');
+        }
+
+        window.saveEdit = async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-item-id').value;
+            const type = document.getElementById('edit-item-type').value;
+            const val1 = document.getElementById('edit-input-1').value.trim().toUpperCase();
+            
+            if(!val1 || !currentUser) return;
+
+            if (type === 'subject' && adminSubjects.some(s => s.name === val1 && s.id !== id)) {
+                showAlert(`Subject "${val1}" already exists!`); return;
+            }
+            if (type === 'teacher' && adminTeachers.some(t => t.name === val1 && t.id !== id)) {
+                showAlert(`Teacher "${val1}" already exists!`); return;
+            }
+            if (type === 'section' && adminSections.some(s => s.name === val1 && s.id !== id)) {
+                showAlert(`Section "${val1}" already exists!`); return;
+            }
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'users', userId, `${type}s`, id);
+                
+                if (type === 'subject') {
+                    await updateDoc(docRef, { name: val1 });
+                } 
+                else if (type === 'teacher') {
+                    const val2 = document.getElementById('edit-input-2').value;
+                    const subjects = val2 ? val2.split(',').map(s => s.trim().toUpperCase()).filter(s => s !== '') : [];
+                    await updateDoc(docRef, { name: val1, subjects });
+                }
+                else if (type === 'section') {
+                    const adviser = document.getElementById('edit-input-3').value;
+                    await updateDoc(docRef, { name: val1, adviser });
+                }
+                closeEditModal();
+            } catch (err) {
+                console.error("Save Edit Error:", err);
+                showAlert(`Failed to update ${type}.`);
+            }
+        }
+
+        // --- Clear Schedules (Danger Zone) ---
+        window.confirmClearSchedules = function() {
+            document.getElementById('confirm-title').innerText = "Wipe All Schedules?";
+            document.getElementById('confirm-message').innerText = "This will delete every assigned class slot across ALL sections. Teachers and subjects will remain. This cannot be undone.";
+            document.getElementById('confirm-action-btn').onclick = executeClearSchedules;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        window.closeConfirmModal = function() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        window.executeClearSchedules = async function() {
+            if(!currentUser) return;
+            const btn = document.getElementById('confirm-action-btn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            btn.disabled = true;
+
+            try {
+                const scheduleRef = collection(db, 'artifacts', appId, 'users', userId, 'schedules');
+                const snapshot = await getDocs(scheduleRef);
+                
+                const batch = writeBatch(db);
+                snapshot.docs.forEach((doc) => {
+                    batch.delete(doc.ref);
+                });
+                await batch.commit();
+                
+                closeConfirmModal();
+                btn.innerHTML = 'Confirm';
+                btn.disabled = false;
+                showAlert("All schedules have been cleared successfully.");
+            } catch(err) {
+                console.error("Clear Schedules Error", err);
+                closeConfirmModal();
+                btn.innerHTML = 'Confirm';
+                btn.disabled = false;
+                showAlert("Failed to clear schedules.");
+            }
+        }
+
+        // --- Workload Checker ---
+        window.renderWorkload = function() {
+            const tbody = document.getElementById('workload-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+
+            if(adminTeachers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-center text-gray-500">No data available</td></tr>';
+                return;
+            }
+
+            const teacherStats = {};
+            adminTeachers.forEach(t => {
+                teacherStats[t.name.toUpperCase()] = { sections: new Set(), blocks: 0, minutes: 0 };
+            });
+
+            allSchedules.forEach(schedule => {
+                const tName = schedule.teacher.toUpperCase();
+                if(!teacherStats[tName]) {
+                    teacherStats[tName] = { sections: new Set(), blocks: 0, minutes: 0 };
+                }
+                
+                teacherStats[tName].sections.add(schedule.section);
+                teacherStats[tName].blocks += 1;
+                
+                // Search across all templates to find this specific time block
+                let blockInfo = null;
+                for (const shift of Object.values(adminShifts)) {
+                    if (shift.blocks) {
+                        const found = shift.blocks.find(b => b.time === schedule.time);
+                        if (found) {
+                            blockInfo = found;
+                            break;
+                        }
+                    }
+                }
+
+                if(blockInfo && blockInfo.mins) {
+                    // Mins field is total weekly minutes (e.g. 400 = 80mins * 5 days)
+                    // We divide by 5 to get the single day's block minutes
+                    const blockMins = parseInt(blockInfo.mins) / 5; 
+                    teacherStats[tName].minutes += blockMins;
+                }
+            });
+
+            const sortedTeachers = Object.keys(teacherStats).sort();
+            
+            sortedTeachers.forEach(tName => {
+                const stats = teacherStats[tName];
+                const sectionsList = Array.from(stats.sections).join(', ') || '-';
+                
+                // Highlight overloaded teachers (> 1500 mins / 25 hours week)
+                const minsClass = stats.minutes > 1500 ? 'text-red-600 font-bold' : 'text-gray-700';
+
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-200 hover:bg-gray-50">
+                        <td class="p-2 border-r font-medium text-gray-800">${tName}</td>
+                        <td class="p-2 border-r text-xs text-gray-600">${sectionsList}</td>
+                        <td class="p-2 border-r text-center font-bold">${stats.blocks}</td>
+                        <td class="p-2 text-center ${minsClass}">${Math.round(stats.minutes)}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        window.addTeacher = async function(e) {
+            e.preventDefault();
+            const nameInput = document.getElementById('new-teacher-name');
+            const subjInput = document.getElementById('new-teacher-subjects');
+            
+            const name = nameInput.value.trim().toUpperCase();
+            
+            // Parse comma-separated subjects into an array
+            let subjects = [];
+            if (subjInput.value.trim() !== '') {
+                subjects = subjInput.value.split(',').map(s => s.trim()).filter(s => s !== '');
+            }
+            
+            if(!name || !currentUser) return;
+
+            if (adminTeachers.some(t => t.name === name)) {
+                showAlert(`Teacher "${name}" already exists!`);
+                return;
+            }
+
+            try {
+                // 1. Auto-sync subjects to Master List
+                const subjCollection = collection(db, 'artifacts', appId, 'users', userId, 'subjects');
+                for (const subjName of subjects) {
+                    const normalizedName = subjName.toUpperCase();
+                    const exists = adminSubjects.find(s => s.name.toUpperCase() === normalizedName);
+                    if (!exists) {
+                        await addDoc(subjCollection, { name: normalizedName });
+                    }
+                }
+
+                // 2. Add the teacher
+                const ref = collection(db, 'artifacts', appId, 'users', userId, 'teachers');
+                await addDoc(ref, { name, subjects });
+                
+                nameInput.value = '';
+                if(subjInput) subjInput.value = '';
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to add teacher.");
+            }
+        }
+
+        window.deleteTeacher = async function(id) {
+            if(!currentUser) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', userId, 'teachers', id));
+            } catch (err) {
+                console.error(err);
+                showAlert("Failed to delete teacher.");
+            }
+        }
+
+        window.loadDefaultTeachers = async function(isSilent = false) {
+            if(!currentUser) return;
+            
+            const btn = document.getElementById('load-roster-btn');
+            if(btn && !isSilent) {
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1.5 text-blue-600"></i> Importing...';
+                btn.disabled = true;
+            }
+
+            const defaultTeachersList = [
+                { name: "A. MENDOZA", subjects: ["FILIPINO SA PILING LARANG"] },
+                { name: "A. MORTEL", subjects: ["CREATIVE WRITING", "HOMEROOM GUIDANCE PROGRAM", "PRACTICAL RESEARCH 2"] },
+                { name: "AG LLORCA", subjects: ["HOMEROOM GUIDANCE PROGRAM", "INTRODUCTION TO PHILOSOPHY OF THE HUMAN PERSON", "PRACTICAL RESEARCH 2"] },
+                { name: "B. FAJARITO", subjects: ["PERSONAL DEVELOPMENT"] },
+                { name: "C. GARCIA", subjects: ["FILIPINO SA PILING LARANG"] },
+                { name: "CG DALIDA", subjects: ["MEDIA & INFORMATION LITERACY"] },
+                { name: "D. FLORES", subjects: ["GENERAL CHEMISTRY I", "HOMEROOM GUIDANCE PROGRAM"] },
+                { name: "DH FABELLO", subjects: ["HOMEROOM GUIDANCE PROGRAM", "PRACTICUM (IN-CAMPUS)", "SPORTS OFFICIATING AND ACTIVITY MANAGEMENT"] },
+                { name: "DJ ASAURO", subjects: ["COMPUTER SYSTEMS SERVICING (NC2)"] },
+                { name: "G. BASIÑO", subjects: ["BUSINESS FINANCE", "ENTREPRENEURSHIP", "HOMEROOM GUIDANCE PROGRAM"] },
+                { name: "G. DAYSON", subjects: ["ENTREPRENEURSHIP", "HOMEROOM GUIDANCE PROGRAM", "PRINCIPLES OF MARKETING"] },
+                { name: "J. ABRANTES", subjects: ["CONTEMPORARY PHIL. ARTS FROM REGIONS", "PE AND HEALTH"] },
+                { name: "J. FALCUNIT", subjects: ["HOMEROOM GUIDANCE PROGRAM", "MEDIA & INFORMATION LITERACY"] },
+                { name: "J. FEDERICO", subjects: ["BREAD & PASTRY PRODUCTION", "HOMEROOM GUIDANCE PROGRAM"] },
+                { name: "JF FERMANEJO", subjects: ["HOMEROOM GUIDANCE PROGRAM", "INQUIRIES, INVESTIGATION & IMMERSION"] },
+                { name: "JL MANGAO", subjects: ["ENGLISH FOR ACADEMIC AND PROFESSIONAL PURPOSES", "PRACTICAL RESEARCH 2"] },
+                { name: "L. DE VILLENA", subjects: ["HOMEROOM GUIDANCE PROGRAM", "PHILIPPINE POLITICS AND GOVERNANCE"] },
+                { name: "L. LEOCADO", subjects: ["GENERAL PHYSICS I"] },
+                { name: "LF RITO", subjects: ["GENERAL BIOLOGY I", "HOMEROOM GUIDANCE PROGRAM", "PRACTICAL RESEARCH 2"] },
+                { name: "M. MENDOZA", subjects: ["PERSONAL DEVELOPMENT"] },
+                { name: "M. PAZ JR.", subjects: ["MEDIA & INFORMATION LITERACY"] },
+                { name: "MA FALCUNIT", subjects: ["PRACTICAL RESEARCH 2"] },
+                { name: "MA MAHAM", subjects: ["CONTEMPORARY PHIL. ARTS FROM REGIONS", "PE AND HEALTH"] },
+                { name: "N. SERVAÑEZ", subjects: ["APPRENTICESHIP & EXPLORATION IN THE PERFORMING ARTS/ARTS PRODUCTION", "ENTREPRENEURSHIP", "HOMEROOM GUIDANCE PROGRAM", "INTEGRATING ELEMENTS & PRINCIPLES OF THE DIFF. ARTS & APPLICATION"] },
+                { name: "R. ABLONA", subjects: ["ELECTRICAL INSTALLATION & MAINTENANCE", "MEDIA & INFORMATION LITERACY"] },
+                { name: "S. FETALCO", subjects: ["CREATIVE WRITING", "HOMEROOM GUIDANCE PROGRAM"] },
+                { name: "SJ FETALVERO", subjects: ["ENTREPRENEURSHIP"] },
+                { name: "SR FAJARITO", subjects: ["HOMEROOM GUIDANCE PROGRAM", "PHILIPPINE POLITICS AND GOVERNANCE"] }
+            ];
+
+            try {
+                const teachRef = collection(db, 'artifacts', appId, 'users', userId, 'teachers');
+                const subjRef = collection(db, 'artifacts', appId, 'users', userId, 'subjects');
+                
+                for (const t of defaultTeachersList) {
+                    // Check if teacher exists
+                    if (!adminTeachers.find(ext => ext.name === t.name)) {
+                        await addDoc(teachRef, { name: t.name, subjects: t.subjects });
+                    }
+                    
+                    // Ensure subjects exist in Master List
+                    for (const subjName of t.subjects) {
+                        const normalized = subjName.toUpperCase();
+                        if (!adminSubjects.find(s => s.name.toUpperCase() === normalized)) {
+                            await addDoc(subjRef, { name: normalized });
+                            // Update local array to prevent duplicates in current loop
+                            adminSubjects.push({ name: normalized }); 
+                        }
+                    }
+                }
+                
+                if(btn && !isSilent) {
+                    btn.innerHTML = '<i class="fas fa-check mr-1.5 text-green-600"></i> Done';
+                    setTimeout(() => {
+                        btn.innerHTML = '<i class="fas fa-file-import mr-1.5 text-blue-600"></i> Import ONHS Roster';
+                        btn.disabled = false;
+                    }, 3000);
+                }
+            } catch (err) {
+                console.error(err);
+                if (!isSilent) showAlert("Failed to import teachers.");
+                if(btn && !isSilent) {
+                    btn.innerHTML = '<i class="fas fa-file-import mr-1.5 text-blue-600"></i> Import ONHS Roster';
+                    btn.disabled = false;
+                }
             }
         }
 
