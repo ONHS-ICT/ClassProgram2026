@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class Program Scheduler</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @media print {
+            body { font-size: 11pt; background: white; }
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            @page { size: landscape; margin: 0.5in; }
+            table { page-break-inside: auto; border-collapse: collapse; width: 100%; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            th, td { border: 1px solid black !important; padding: 4px !important; }
+            .shadow-lg { box-shadow: none !important; }
+            .border-gray-200 { border-color: #000 !important; }
+        }
+        .print-only { display: none; }
+        
+        .schedule-cell { transition: all 0.1s ease-in-out; }
+        .schedule-cell.editable:hover {
+            background-color: #f3f4f6;
+            cursor: pointer;
+            box-shadow: inset 0 0 0 2px #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col relative">
+
+    <!-- LOGIN / ROLE SELECTION OVERLAY -->
+    <div id="login-overlay" class="fixed inset-0 bg-blue-900 bg-opacity-95 z-50 flex items-center justify-center transition-opacity duration-300">
+        <div class="bg-white p-8 rounded-xl shadow-2xl max-w-md w-full m-4">
+            <div class="text-center mb-6">
+                <i class="fas fa-school text-4xl text-blue-600 mb-2"></i>
+                <h2 class="text-2xl font-bold text-gray-800">ONHS Scheduler Portal</h2>
+                <p class="text-sm text-gray-500 mt-1">Select your account type to continue</p>
+            </div>
+
+            <!-- Step 1: Select Role -->
+            <div id="role-selection" class="space-y-3">
+                <button onclick="showStep2('Admin')" class="w-full text-left p-4 border rounded-lg hover:bg-blue-50 hover:border-blue-500 transition group flex items-center">
+                    <div class="bg-blue-100 text-blue-600 p-3 rounded-full mr-4 group-hover:bg-blue-600 group-hover:text-white transition"><i class="fas fa-user-shield"></i></div>
+                    <div>
+                        <h3 class="font-bold text-gray-800">Administrator</h3>
+                        <p class="text-xs text-gray-500">Full read & write access to all sections.</p>
+                    </div>
+                </button>
+                <button onclick="showStep2('Adviser')" class="w-full text-left p-4 border rounded-lg hover:bg-green-50 hover:border-green-500 transition group flex items-center">
+                    <div class="bg-green-100 text-green-600 p-3 rounded-full mr-4 group-hover:bg-green-600 group-hover:text-white transition"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <div>
+                        <h3 class="font-bold text-gray-800">Class Adviser</h3>
+                        <p class="text-xs text-gray-500">Edit access limited to your assigned section.</p>
+                    </div>
+                </button>
+                <button onclick="showStep2('Teacher')" class="w-full text-left p-4 border rounded-lg hover:bg-purple-50 hover:border-purple-500 transition group flex items-center">
+                    <div class="bg-purple-100 text-purple-600 p-3 rounded-full mr-4 group-hover:bg-purple-600 group-hover:text-white transition"><i class="fas fa-book-reader"></i></div>
+                    <div>
+                        <h3 class="font-bold text-gray-800">Subject Teacher</h3>
+                        <p class="text-xs text-gray-500">Read-only access. View your master schedule.</p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Step 2: Specifics (Hidden initially) -->
+            <div id="specifics-selection" class="hidden space-y-4">
+                <button onclick="showStep1()" class="text-sm text-gray-500 hover:text-blue-600 mb-2"><i class="fas fa-arrow-left mr-1"></i> Back</button>
+                
+                <h3 id="step2-title" class="font-bold text-gray-800 mb-2"></h3>
+                
+                <!-- Section Dropdown for Adviser -->
+                <div id="adviser-setup" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Select your Advisory Section:</label>
+                    <select id="login-section" class="w-full border border-gray-300 rounded-md p-2 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Name Dropdown for Teacher -->
+                <div id="teacher-setup" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Select your Name:</label>
+                    <select id="login-teacher" class="w-full border border-gray-300 rounded-md p-2 shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <button onclick="login()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-md mt-4">
+                    Enter Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation (No Print) -->
+    <nav class="bg-blue-800 text-white shadow-md p-4 no-print flex justify-between items-center z-10 relative">
+        <div class="flex items-center space-x-3">
+            <i class="fas fa-calendar-alt text-2xl"></i>
+            <h1 class="text-xl font-bold">ONHS Class Program Builder</h1>
+            <span id="role-badge" class="ml-2 px-2 py-1 bg-blue-700 rounded text-xs font-semibold uppercase tracking-wider hidden"></span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <div id="save-status" class="text-sm text-blue-200 flex items-center">
+                <i class="fas fa-cloud text-blue-300 mr-2"></i> Connecting...
+            </div>
+            <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded text-sm font-semibold transition flex items-center">
+                <i class="fas fa-print mr-2"></i> Print Program
+            </button>
+            <button onclick="logout()" class="text-sm text-blue-300 hover:text-white transition">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="flex-grow flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Sidebar Controls (No Print) -->
+        <aside class="w-full md:w-64 bg-white border-r border-gray-200 p-4 overflow-y-auto no-print shadow-sm z-0">
+            <div class="mb-6">
+                <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">Active Section</h2>
+                <select id="section-selector" class="w-full border-gray-300 rounded-md shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border bg-gray-50 text-lg font-semibold">
+                    <!-- Populated by JS -->
+                </select>
+                <p id="section-lock-msg" class="text-xs text-red-500 mt-2 hidden"><i class="fas fa-lock mr-1"></i> Locked to your advisory section.</p>
+            </div>
+
+            <div class="mb-6">
+                <h2 class="text-xs uppercase text-gray-500 font-bold tracking-wider mb-2">Your Permissions</h2>
+                <ul id="permissions-list" class="text-sm text-gray-600 space-y-2 list-none">
+                    <!-- Populated by JS -->
+                </ul>
+            </div>
+            
+            <div class="mt-auto bg-yellow-50 border border-yellow-200 rounded p-3 text-xs text-yellow-800">
+                <i class="fas fa-info-circle mr-1"></i> Conflict engine is active. The system automatically prevents scheduling the same teacher simultaneously across sections.
+            </div>
+        </aside>
+
+        <!-- Spreadsheet Area -->
+        <section class="flex-grow p-4 md:p-8 overflow-auto">
+            <div class="bg-white shadow-lg border border-gray-200 mx-auto relative" style="max-width: 1100px;">
+                
+                <!-- Read Only Overlay if needed -->
+                <div id="read-only-banner" class="absolute top-0 right-0 bg-red-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg hidden no-print z-10 shadow-md">
+                    <i class="fas fa-eye mr-1"></i> VIEW ONLY
+                </div>
+
+                <!-- Official Header -->
+                <div class="p-6 text-center border-b border-gray-200">
+                    <p class="text-sm">Republic of the Philippines</p>
+                    <p class="text-sm font-bold">DEPARTMENT OF EDUCATION</p>
+                    <p class="text-sm">MIMAROPA Region</p>
+                    <p class="text-sm font-bold">ODIONGAN NATIONAL HIGH SCHOOL</p>
+                    <p class="text-sm mb-4">"Dapawan, Odiongan, Romblon"</p>
+                    
+                    <h2 class="text-xl font-bold mb-1">CLASS PROGRAM</h2>
+                    <p class="text-sm font-bold mb-4">SY 2026-2027 - FIRST TERM</p>
+                    
+                    <div class="flex justify-between items-end text-sm mt-6 text-left">
+                        <div>
+                            <p><strong>SHS Track/Strand:</strong> <span id="display-section" class="border-b border-black inline-block w-48 text-center font-bold">GRADE 12 - STEM1</span></p>
+                        </div>
+                        <div>
+                            <table class="w-48 border-collapse border border-black text-xs">
+                                <tr><td class="border border-black p-1 bg-gray-100">No. of Learners - Male:</td><td class="border border-black p-1"></td></tr>
+                                <tr><td class="border border-black p-1 bg-gray-100">Female:</td><td class="border border-black p-1"></td></tr>
+                                <tr><td class="border border-black p-1 font-bold bg-gray-100">TOTAL:</td><td class="border border-black p-1 font-bold">0</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Schedule Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-center border-collapse">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-700 font-bold border-b-2 border-gray-400">
+                                <th class="border border-gray-300 p-2 w-24">Time</th>
+                                <th class="border border-gray-300 p-2 w-16">Mins.</th>
+                                <th class="border border-gray-300 p-2 w-1/5">Monday</th>
+                                <th class="border border-gray-300 p-2 w-1/5">Tuesday</th>
+                                <th class="border border-gray-300 p-2 w-1/5">Wednesday</th>
+                                <th class="border border-gray-300 p-2 w-1/5">Thursday</th>
+                                <th class="border border-gray-300 p-2 w-1/5">Friday</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-body">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Signatures -->
+                <div class="p-8 mt-4 grid grid-cols-2 gap-12 text-sm text-center">
+                    <div>
+                        <p class="text-left mb-8">Prepared by:</p>
+                        <div class="border-b border-black font-bold uppercase w-3/4 mx-auto">ZAYRA F. ANDAL</div>
+                        <p>School Principal IV</p>
+                    </div>
+                    <div>
+                        <p class="text-left mb-8">Conformed:</p>
+                        <div class="border-b border-black font-bold uppercase w-3/4 mx-auto" contenteditable="true" title="Click to edit adviser name">ADVISER NAME, T1</div>
+                        <p>Adviser</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- Editor Modal -->
+    <div id="editor-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6 m-4 transform transition-all">
+            <h3 class="text-lg font-bold mb-4 flex justify-between items-center text-gray-800">
+                Edit Schedule Slot
+                <button onclick="closeModal()" class="text-gray-400 hover:text-red-500"><i class="fas fa-times"></i></button>
+            </h3>
+            
+            <div class="mb-4 p-3 bg-blue-50 text-blue-800 rounded text-sm">
+                <p><strong>Section:</strong> <span id="modal-section" class="font-bold"></span></p>
+                <p><strong>Day / Time:</strong> <span id="modal-day" class="font-bold"></span> at <span id="modal-time" class="font-bold"></span></p>
+            </div>
+
+            <form id="editor-form" onsubmit="saveSchedule(event)">
+                <input type="hidden" id="entry-day">
+                <input type="hidden" id="entry-time">
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Learning Area / Subject</label>
+                    <input list="subject-list" id="entry-subject" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500 bg-white" placeholder="Select or type subject" required autocomplete="off">
+                    <datalist id="subject-list">
+                        <!-- Populated by JS -->
+                    </datalist>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Teacher</label>
+                    <input list="teacher-list" id="entry-teacher" class="w-full border-gray-300 border rounded-md shadow-sm p-2 focus:ring-blue-500 focus:border-blue-500 bg-white" placeholder="Select or type teacher name" required autocomplete="off">
+                    <datalist id="teacher-list">
+                        <!-- Populated by JS -->
+                    </datalist>
+                </div>
+                
+                <div class="flex justify-between">
+                    <button type="button" id="btn-delete" onclick="deleteSchedule()" class="text-red-600 hover:bg-red-50 px-4 py-2 rounded text-sm font-medium transition hidden">
+                        <i class="fas fa-trash"></i> Clear
+                    </button>
+                    <div class="ml-auto flex space-x-2">
+                        <button type="button" onclick="closeModal()" class="bg-gray-200 text-gray-800 hover:bg-gray-300 px-4 py-2 rounded text-sm font-medium transition">Cancel</button>
+                        <button type="submit" class="bg-blue-600 text-white hover:bg-blue-700 px-4 py-2 rounded text-sm font-medium transition">
+                            <i class="fas fa-save mr-1"></i> Save
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alert Modal -->
+    <div id="alert-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6 m-4 text-center">
+            <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+                <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Scheduling Conflict</h3>
+            <p id="alert-message" class="text-sm text-gray-500 mb-6"></p>
+            <button onclick="closeAlert()" class="w-full bg-red-600 text-white hover:bg-red-700 px-4 py-2 rounded font-medium transition">
+                Understand & Fix
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Constants & Data
+        const SECTIONS = ["STEM1", "STEM2", "ABM1", "ABM2", "HUMSS1", "HUMSS2", "HUMSS3", "HUMSS4", "HUMSS5", "SPORTS", "ARTS AND DESIGN", "TVL ICT", "TVL EIM", "TVL BPP"];
+        
+        const TEACHERS = [
+            "A. MENDOZA", "A. MORTEL", "AG LLORCA", "B. FAJARITO", "C. GARCIA", "CG DALIDA", "D. FLORES", "DH FABELLO", "DJ ASAURO", "G. BASIÑO", "G. DAYSON", "J. ABRANTES", "J. FALCUNIT", "J. FEDERICO", "JF FERMANEJO", "JL MANGAO", "L. DE VILLENA", "L. LEOCADO", "LF RITO", "M. MENDOZA", "M. PAZ JR.", "MA FALCUNIT", "MA MAHAM", "N. SERVAÑEZ", "R. ABLONA", "S. FETALCO", "SJ FETALVERO", "SR FAJARITO"
+        ].sort();
+
+        const SUBJECTS = [
+            "Apprenticeship & Exploration in the Performing Arts/Arts Production", "Bread & Pastry Production", "Business Finance", "Computer Systems Servicing (NC2)", "Contemporary Phil. Arts from Regions", "Creative Writing", "Electrical Installation & Maintenance", "English for Academic and Professional Purposes", "Entrepreneurship", "Filipino sa Piling Larang", "General Biology I", "General Chemistry I", "General Physics I", "Homeroom Guidance Program", "Inquiries, Investigation & Immersion", "Integrating Elements & Principlas of the Diff. Arts & Application", "Introduction to Philosophy of the Human Person", "Media & Information Literacy", "PE AND HEALTH", "Personal Development", "Philippine Politics and Governance", "Practical Research 2", "Practicum (In-Campus)", "Principles of Marketing", "Sports Officiating and Activity Management"
+        ];
+
+        const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+        const timeBlocks = [
+            { time: '7:00-7:15', mins: '15', type: 'routine', default: 'FLAG RAISING / DAILY ROUTINE' },
+            { time: '7:15-8:35', mins: '400', type: 'class' },
+            { time: '8:35-8:50', mins: '', type: 'break', default: 'Break' },
+            { time: '8:50-10:10', mins: '400', type: 'class' },
+            { time: '10:10-11:30', mins: '400', type: 'class' },
+            { time: '11:30-12:30', mins: '', type: 'lunch', default: 'Lunch Break' },
+            { time: '12:30-1:50', mins: '400', type: 'class' },
+            { time: '1:50-2:05', mins: '', type: 'break', default: 'Break' },
+            { time: '2:05-3:25', mins: '400', type: 'class' },
+            { time: '3:25-4:45', mins: '400', type: 'class' }
+        ];
+
+        // State Variables
+        let db, auth, currentUser;
+        let allSchedules = []; 
+        let userRole = null; 
+        let userContext = null; 
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-school-app';
+
+        // DOM Setup (Run immediately)
+        function initDOM() {
+            // Populate Sections Dropdowns
+            const mainSelector = document.getElementById('section-selector');
+            const loginSelector = document.getElementById('login-section');
+            SECTIONS.forEach(sec => {
+                const opt = `<option value="${sec}">GRADE 12 - ${sec}</option>`;
+                mainSelector.innerHTML += opt;
+                loginSelector.innerHTML += opt;
+            });
+
+            // Populate Datalists
+            const tList = document.getElementById('teacher-list');
+            const loginTList = document.getElementById('login-teacher');
+            TEACHERS.forEach(t => {
+                tList.innerHTML += `<option value="${t}">`;
+                loginTList.innerHTML += `<option value="${t}">${t}</option>`;
+            });
+
+            const sList = document.getElementById('subject-list');
+            SUBJECTS.forEach(s => sList.innerHTML += `<option value="${s}">`);
+
+            // Event Listeners
+            mainSelector.addEventListener('change', (e) => {
+                document.getElementById('display-section').innerText = e.target.options[e.target.selectedIndex].text;
+                renderGrid();
+            });
+        }
+
+        // --- LOGIN FLOW LOGIC ---
+        let tempSelectedRole = null;
+        
+        window.showStep2 = function(role) {
+            tempSelectedRole = role;
+            document.getElementById('role-selection').classList.add('hidden');
+            document.getElementById('specifics-selection').classList.remove('hidden');
+            
+            document.getElementById('adviser-setup').classList.add('hidden');
+            document.getElementById('teacher-setup').classList.add('hidden');
+
+            if (role === 'Admin') {
+                // Admins skip step 2
+                login();
+            } else if (role === 'Adviser') {
+                document.getElementById('step2-title').innerText = "Adviser Details";
+                document.getElementById('adviser-setup').classList.remove('hidden');
+            } else if (role === 'Teacher') {
+                document.getElementById('step2-title').innerText = "Teacher Details";
+                document.getElementById('teacher-setup').classList.remove('hidden');
+            }
+        }
+
+        window.showStep1 = function() {
+            document.getElementById('role-selection').classList.remove('hidden');
+            document.getElementById('specifics-selection').classList.add('hidden');
+        }
+
+        window.login = function() {
+            userRole = tempSelectedRole;
+            if (userRole === 'Adviser') userContext = document.getElementById('login-section').value;
+            if (userRole === 'Teacher') userContext = document.getElementById('login-teacher').value;
+
+            document.getElementById('login-overlay').classList.add('opacity-0');
+            setTimeout(() => document.getElementById('login-overlay').classList.add('hidden'), 300);
+            
+            applyRolePermissions();
+            renderGrid();
+        }
+
+        window.logout = function() {
+            userRole = null;
+            userContext = null;
+            document.getElementById('login-overlay').classList.remove('hidden');
+            setTimeout(() => document.getElementById('login-overlay').classList.remove('opacity-0'), 10);
+            showStep1();
+        }
+
+        function applyRolePermissions() {
+            const badge = document.getElementById('role-badge');
+            const selector = document.getElementById('section-selector');
+            const lockMsg = document.getElementById('section-lock-msg');
+            const permList = document.getElementById('permissions-list');
+            const roBanner = document.getElementById('read-only-banner');
+
+            badge.innerText = userRole;
+            badge.classList.remove('hidden');
+            
+            if (userRole === 'Admin') {
+                selector.disabled = false;
+                lockMsg.classList.add('hidden');
+                roBanner.classList.add('hidden');
+                permList.innerHTML = `
+                    <li><i class="fas fa-check text-green-500 w-4"></i> View all sections</li>
+                    <li><i class="fas fa-check text-green-500 w-4"></i> Edit any schedule</li>
+                    <li><i class="fas fa-check text-green-500 w-4"></i> Resolve conflicts</li>
+                `;
+            } else if (userRole === 'Adviser') {
+                selector.value = userContext; // Lock to their section
+                selector.disabled = true;
+                document.getElementById('display-section').innerText = selector.options[selector.selectedIndex].text;
+                lockMsg.classList.remove('hidden');
+                roBanner.classList.add('hidden');
+                permList.innerHTML = `
+                    <li><i class="fas fa-check text-green-500 w-4"></i> Edit Section ${userContext}</li>
+                    <li><i class="fas fa-times text-red-500 w-4"></i> Edit other sections</li>
+                `;
+            } else if (userRole === 'Teacher') {
+                selector.disabled = false; // Can view others
+                lockMsg.classList.add('hidden');
+                roBanner.classList.remove('hidden');
+                permList.innerHTML = `
+                    <li><i class="fas fa-check text-green-500 w-4"></i> View master schedule</li>
+                    <li><i class="fas fa-eye text-blue-500 w-4"></i> Highlights your classes</li>
+                    <li><i class="fas fa-times text-red-500 w-4"></i> Edit privileges disabled</li>
+                `;
+            }
+        }
+
+        // --- FIREBASE LOGIC ---
+        async function initApp() {
+            try {
+                const configStr = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
+                const firebaseConfig = JSON.parse(configStr);
+                
+                if(Object.keys(firebaseConfig).length === 0) {
+                    console.warn("No Firebase config found. Running offline.");
+                    return; 
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        document.getElementById('save-status').innerHTML = '<i class="fas fa-check-circle text-green-400 mr-2"></i> Database Connected';
+                        setupDatabaseListener();
+                    }
+                });
+            } catch (error) {
+                console.error("Firebase Init Error:", error);
+                document.getElementById('save-status').innerHTML = '<i class="fas fa-exclamation-triangle text-red-400 mr-2"></i> Offline Mode';
+            }
+        }
+
+        function setupDatabaseListener() {
+            if (!currentUser) return;
+            
+            // RULE 1: Use PUBLIC collection so all users/roles share the master schedule for conflict checking
+            const scheduleRef = collection(db, 'artifacts', appId, 'public', 'data', 'master_schedule');
+            
+            onSnapshot(scheduleRef, (snapshot) => {
+                allSchedules = [];
+                snapshot.forEach((doc) => {
+                    allSchedules.push({ id: doc.id, ...doc.data() });
+                });
+                if(userRole) renderGrid(); // Only re-render if user is logged in
+            }, (error) => {
+                console.error("Firestore error:", error);
+            });
+        }
+
+        // --- RENDER LOGIC ---
+        window.renderGrid = function() {
+            const currentSection = document.getElementById('section-selector').value;
+            const tbody = document.getElementById('schedule-body');
+            tbody.innerHTML = '';
+
+            timeBlocks.forEach(block => {
+                const tr = document.createElement('tr');
+                
+                // Time & Mins
+                tr.innerHTML = `
+                    <td class="border border-gray-300 p-2 font-bold whitespace-nowrap">${block.time}</td>
+                    <td class="border border-gray-300 p-2">${block.mins}</td>
+                `;
+
+                if (block.type === 'routine' || block.type === 'break' || block.type === 'lunch') {
+                    if(block.type === 'routine') {
+                        tr.innerHTML += `<td class="border border-gray-300 p-2 font-bold bg-gray-50 text-gray-600">FLAG RAISING CEREMONY</td>`;
+                        for(let i=1; i<5; i++) tr.innerHTML += `<td class="border border-gray-300 p-2 font-bold bg-gray-50 text-gray-600">DAILY ROUTINE</td>`;
+                    } else {
+                        tr.innerHTML += `<td colspan="5" class="border border-gray-300 p-2 font-bold bg-gray-200 text-gray-600 tracking-widest">${block.default}</td>`;
+                    }
+                } else {
+                    // Class Cells
+                    days.forEach(day => {
+                        const td = document.createElement('td');
+                        td.className = "border border-gray-300 p-2 schedule-cell relative h-16";
+                        
+                        // Check Permissions for Clicking
+                        const isEditable = (userRole === 'Admin') || (userRole === 'Adviser' && userContext === currentSection);
+                        if (isEditable) {
+                            td.classList.add('editable');
+                            td.onclick = () => window.openModal(day, block.time);
+                        }
+
+                        const entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === block.time);
+                        
+                        if (entry) {
+                            // Highlight if logged in as THIS teacher
+                            const isMyClass = (userRole === 'Teacher' && entry.teacher === userContext);
+                            const bgClass = isMyClass ? 'bg-green-100 border-green-400 border-2' : 'bg-blue-50';
+                            
+                            td.innerHTML = `
+                                <div class="font-bold text-gray-800 leading-tight">${entry.subject}</div>
+                                <div class="text-xs ${isMyClass ? 'text-green-800 font-bold' : 'text-blue-700'} mt-1 uppercase">- ${entry.teacher} -</div>
+                            `;
+                            td.classList.add(...bgClass.split(' '));
+                        } else {
+                            if (isEditable) {
+                                td.innerHTML = `<span class="text-gray-300 no-print text-xs"><i class="fas fa-plus"></i> Add</span>`;
+                            } else {
+                                td.classList.add('bg-gray-50');
+                            }
+                        }
+                        tr.appendChild(td);
+                    });
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- EDITOR LOGIC ---
+        window.openModal = function(day, time) {
+            if (userRole === 'Teacher') return; // Double protection
+            
+            const currentSection = document.getElementById('section-selector').value;
+            document.getElementById('modal-section').innerText = "GRADE 12 - " + currentSection;
+            document.getElementById('modal-day').innerText = day;
+            document.getElementById('modal-time').innerText = time;
+            document.getElementById('entry-day').value = day;
+            document.getElementById('entry-time').value = time;
+
+            const entry = allSchedules.find(s => s.section === currentSection && s.day === day && s.time === time);
+            
+            if (entry) {
+                document.getElementById('entry-subject').value = entry.subject;
+                document.getElementById('entry-teacher').value = entry.teacher;
+                document.getElementById('btn-delete').classList.remove('hidden');
+            } else {
+                document.getElementById('entry-subject').value = '';
+                document.getElementById('entry-teacher').value = '';
+                document.getElementById('btn-delete').classList.add('hidden');
+            }
+
+            document.getElementById('editor-modal').classList.remove('hidden');
+            document.getElementById('entry-subject').focus();
+        }
+
+        window.closeModal = function() {
+            document.getElementById('editor-modal').classList.add('hidden');
+        }
+
+        window.showAlert = function(message) {
+            document.getElementById('alert-message').innerText = message;
+            document.getElementById('alert-modal').classList.remove('hidden');
+        }
+
+        window.closeAlert = function() {
+            document.getElementById('alert-modal').classList.add('hidden');
+        }
+
+        window.saveSchedule = async function(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const section = document.getElementById('section-selector').value;
+            const day = document.getElementById('entry-day').value;
+            const time = document.getElementById('entry-time').value;
+            const subject = document.getElementById('entry-subject').value.trim();
+            const teacher = document.getElementById('entry-teacher').value.trim();
+
+            // Strict Validation against Master List (Optional but good practice)
+            if(!TEACHERS.includes(teacher)) {
+                showAlert(`"${teacher}" is not in the official Teacher List. Please select a name from the dropdown suggestions to ensure conflict checking works.`);
+                return;
+            }
+
+            // CONFLICT ENGINE
+            const conflict = allSchedules.find(s => 
+                s.day === day && 
+                s.time === time && 
+                s.teacher === teacher && 
+                s.section !== section
+            );
+
+            if (conflict) {
+                showAlert(`Scheduling Conflict Detected!\n\nTeacher ${teacher} is already assigned to teach ${conflict.subject} in GRADE 12 - ${conflict.section} at this exact day and time.`);
+                return;
+            }
+
+            document.getElementById('save-status').innerHTML = '<i class="fas fa-spinner fa-spin text-yellow-300 mr-2"></i> Saving...';
+            
+            try {
+                const docId = `${section}_${day}_${time.replace(':','').replace('-','')}`;
+                // Save to public collection
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'master_schedule', docId);
+                
+                await setDoc(docRef, {
+                    section,
+                    day,
+                    time,
+                    subject,
+                    teacher,
+                    updatedBy: userRole,
+                    updatedAt: new Date().toISOString()
+                });
+                
+                closeModal();
+                document.getElementById('save-status').innerHTML = '<i class="fas fa-check-circle text-green-400 mr-2"></i> Synced to Cloud';
+            } catch (error) {
+                console.error("Save error:", error);
+                document.getElementById('save-status').innerHTML = '<i class="fas fa-times-circle text-red-400 mr-2"></i> Save Failed';
+            }
+        }
+
+        window.deleteSchedule = async function() {
+            if (!currentUser) return;
+            
+            const section = document.getElementById('section-selector').value;
+            const day = document.getElementById('entry-day').value;
+            const time = document.getElementById('entry-time').value;
+            const docId = `${section}_${day}_${time.replace(':','').replace('-','')}`;
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'master_schedule', docId);
+                await deleteDoc(docRef);
+                closeModal();
+            } catch (error) {
+                console.error("Delete error:", error);
+            }
+        }
+
+        // Bootstrap App
+        initDOM();
+        initApp();
+
+    </script>
+</body>
+</html>
