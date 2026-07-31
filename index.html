@@ -115,10 +115,17 @@
             @page { size: auto; margin: 0; }
         }
 
-        /* Enforce Landscape on Mobile for Signature */
-        @media (max-width: 768px) and (orientation: portrait) {
-            body.signature-active #signatureModalContent { display: none !important; }
-            body.signature-active #rotateDeviceOverlay { display: flex !important; }
+        /* Mobile Forced Landscape for Signature Pad */
+        .mobile-rotated {
+            width: 100vh !important;
+            height: 100vw !important;
+            min-width: 100vh !important;
+            min-height: 100vw !important;
+            max-width: 100vh !important;
+            max-height: 100vw !important;
+            transform: rotate(90deg);
+            transform-origin: center center;
+            border-radius: 0 !important;
         }
     </style>
 </head>
@@ -968,28 +975,19 @@
     </div>
 
     <!-- Full-Screen Signature Modal -->
-    <div id="signatureModal" class="fixed inset-0 bg-slate-900/95 hidden z-[145] backdrop-blur-md md:p-4 w-full h-full overscroll-none items-center justify-center">
-        
-        <!-- Portrait Orientation Warning Overlay (Mobile Only) -->
-        <div id="rotateDeviceOverlay" class="hidden absolute inset-0 bg-slate-900 z-[150] flex-col items-center justify-center text-white p-6 text-center">
-            <i class="fas fa-mobile-alt text-7xl mb-6 animate-pulse" style="transform: rotate(90deg) scale(1.1);"></i>
-            <h2 class="text-3xl font-heading font-bold mb-3">Rotate Device</h2>
-            <p class="text-slate-400 max-w-sm mx-auto mb-8 text-sm leading-relaxed">Please rotate your phone to <strong>landscape mode</strong> to provide a clear and spacious signature.</p>
-            <button type="button" onclick="closeSignatureModal()" class="px-8 py-3.5 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold transition-all shadow-md">Cancel</button>
-        </div>
-
-        <div id="signatureModalContent" class="bg-white md:rounded-[2rem] shadow-2xl w-full h-full md:h-auto md:max-w-4xl flex flex-col overflow-hidden mx-auto relative">
-            <div class="px-6 py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center shrink-0">
+    <div id="signatureModal" class="fixed inset-0 bg-slate-900/95 hidden items-center justify-center z-[145] backdrop-blur-md p-0 md:p-4 w-full h-full overscroll-none">
+        <div id="signatureModalContent" class="bg-white rounded-none md:rounded-[2rem] shadow-2xl max-w-4xl w-full h-full md:h-auto flex flex-col overflow-hidden mx-auto relative transition-transform duration-300">
+            <div class="px-4 py-3 sm:px-6 sm:py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center shrink-0">
                 <div>
-                    <h3 class="text-xl font-heading font-bold text-slate-900"><i class="fas fa-pen-nib mr-2 text-brand-500"></i> Draw Your Signature</h3>
-                    <p class="text-sm text-slate-500 mt-1 font-medium">Please sign smoothly inside the box below.</p>
+                    <h3 class="text-lg sm:text-xl font-heading font-bold text-slate-900"><i class="fas fa-pen-nib mr-2 text-brand-500"></i> Draw Your Signature</h3>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1 font-medium">Please sign smoothly inside the box below.</p>
                 </div>
                 <button type="button" onclick="closeSignatureModal()" class="text-slate-400 hover:text-red-500 hover:bg-red-50 w-10 h-10 rounded-full flex items-center justify-center transition-colors"><i class="fas fa-times text-xl"></i></button>
             </div>
             
-            <div class="flex-1 bg-slate-200 md:p-8 flex flex-col items-center justify-center relative overflow-hidden">
-                <!-- Forced Landscape Aspect Ratio (Full height/width on mobile) -->
-                <div class="w-full h-full md:aspect-[5/2] md:min-h-[220px] md:max-h-[60vh] bg-white md:border-2 border-slate-300 md:rounded-2xl shadow-inner relative overflow-hidden" id="signatureCanvasContainer">
+            <div class="flex-1 bg-slate-200 p-2 sm:p-4 md:p-8 flex flex-col items-center justify-center relative overflow-hidden">
+                <!-- Stretches to fill entire modal height dynamically -->
+                <div class="w-full h-full flex-1 bg-white border-2 border-slate-300 md:rounded-2xl shadow-inner relative overflow-hidden" id="signatureCanvasContainer">
                     <!-- Faint Baseline Guide -->
                     <div class="absolute bottom-[25%] left-8 right-8 border-b-2 border-dashed border-slate-300 pointer-events-none z-0"></div>
                     
@@ -1001,16 +999,16 @@
                 </div>
             </div>
 
-            <div class="px-6 py-5 border-t border-slate-100 bg-slate-50 flex flex-wrap sm:flex-nowrap justify-between gap-3 shrink-0">
+            <div class="px-4 py-3 sm:px-6 sm:py-5 border-t border-slate-100 bg-slate-50 flex flex-wrap sm:flex-nowrap justify-between gap-3 shrink-0">
                 <div class="flex gap-2 w-full sm:w-auto justify-center">
-                    <button type="button" onclick="undoSignature()" class="text-sm font-bold text-slate-600 hover:text-brand-600 hover:bg-brand-50 px-5 py-3.5 rounded-xl transition-colors flex items-center border border-slate-200 bg-white shadow-sm flex-1 sm:flex-none justify-center">
+                    <button type="button" onclick="undoSignature()" class="text-sm font-bold text-slate-600 hover:text-brand-600 hover:bg-brand-50 px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl transition-colors flex items-center border border-slate-200 bg-white shadow-sm flex-1 sm:flex-none justify-center">
                         <i class="fas fa-undo mr-2"></i> Undo
                     </button>
-                    <button type="button" onclick="clearSignature()" class="text-sm font-bold text-slate-600 hover:text-red-600 hover:bg-red-50 px-5 py-3.5 rounded-xl transition-colors flex items-center border border-slate-200 bg-white shadow-sm flex-1 sm:flex-none justify-center">
+                    <button type="button" onclick="clearSignature()" class="text-sm font-bold text-slate-600 hover:text-red-600 hover:bg-red-50 px-4 py-3 sm:px-5 sm:py-3.5 rounded-xl transition-colors flex items-center border border-slate-200 bg-white shadow-sm flex-1 sm:flex-none justify-center">
                         <i class="fas fa-eraser mr-2"></i> Clear
                     </button>
                 </div>
-                <button type="button" onclick="saveSignature()" class="w-full sm:w-auto px-8 py-3.5 text-white bg-brand-600 hover:bg-brand-700 rounded-xl font-bold transition-all shadow-md shadow-brand-500/30 flex items-center justify-center text-lg">
+                <button type="button" onclick="saveSignature()" class="w-full sm:w-auto px-6 py-3 sm:px-8 sm:py-3.5 text-white bg-brand-600 hover:bg-brand-700 rounded-xl font-bold transition-all shadow-md shadow-brand-500/30 flex items-center justify-center text-base sm:text-lg">
                     <i class="fas fa-check mr-2"></i> Save Signature
                 </button>
             </div>
@@ -1984,42 +1982,28 @@
         function openSignatureModal() {
             isSignatureModalOpen = true;
             document.body.style.overflow = 'hidden'; // Prevent background scrolling
-            document.body.classList.add('signature-active'); // CSS flag for rotation overlay
-            
-            // Try Native Device API for automatic landscape locking + Fullscreen
-            try {
-                if (screen.orientation && screen.orientation.lock) {
-                    document.documentElement.requestFullscreen().then(() => {
-                        screen.orientation.lock('landscape').catch(e => console.warn('Orientation lock blocked', e));
-                    }).catch(e => console.warn('Fullscreen blocked by browser', e));
-                }
-            } catch (e) {}
-
             const modal = document.getElementById('signatureModal');
+            const content = document.getElementById('signatureModalContent');
+            
+            // Check if mobile device is in portrait orientation to force landscape rotation
+            if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
+                content.classList.add('mobile-rotated');
+            } else {
+                content.classList.remove('mobile-rotated');
+            }
+            
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             
-            // Allow modal and potential rotation to render before calculating dimensions
+            // Allow modal to render before calculating dimensions
             setTimeout(() => {
                 resizeCanvas();
-            }, 300);
+            }, 50);
         }
 
         function closeSignatureModal() {
             isSignatureModalOpen = false;
             document.body.style.overflow = ''; // Restore background scrolling
-            document.body.classList.remove('signature-active'); // Remove CSS flag
-            
-            // Revert screen orientation and exit fullscreen
-            try {
-                if (screen.orientation && screen.orientation.unlock) {
-                    screen.orientation.unlock();
-                }
-                if (document.fullscreenElement) {
-                    document.exitFullscreen().catch(e => console.warn(e));
-                }
-            } catch (e) {}
-
             const modal = document.getElementById('signatureModal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -2054,10 +2038,22 @@
             if (!isSignatureModalOpen) return;
             const container = document.getElementById('signatureCanvasContainer');
             const rect = container.getBoundingClientRect();
+            
+            const content = document.getElementById('signatureModalContent');
+            const isRotated = content.classList.contains('mobile-rotated');
+
             if (rect.width > 0 && rect.height > 0) {
                 const tempImageData = sigCtx.getImageData(0, 0, signatureCanvas.width, signatureCanvas.height);
-                signatureCanvas.width = rect.width;
-                signatureCanvas.height = rect.height; 
+                
+                if (isRotated) {
+                    // If rotated, the bounding box physical dimensions on screen are swapped
+                    signatureCanvas.width = rect.height;
+                    signatureCanvas.height = rect.width; 
+                } else {
+                    signatureCanvas.width = rect.width;
+                    signatureCanvas.height = rect.height; 
+                }
+                
                 sigCtx.lineCap = 'round';
                 sigCtx.lineJoin = 'round';
                 sigCtx.lineWidth = 2.5; 
@@ -2067,9 +2063,14 @@
         }
         window.addEventListener('resize', () => { 
             if(isSignatureModalOpen) {
-                // Use a short timeout to handle rotation delays on mobile devices smoothly
-                setTimeout(resizeCanvas, 150);
-            } 
+                const content = document.getElementById('signatureModalContent');
+                if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
+                    content.classList.add('mobile-rotated');
+                } else {
+                    content.classList.remove('mobile-rotated');
+                }
+                setTimeout(resizeCanvas, 100); 
+            }
         });
 
         function startDrawing(e) {
@@ -2101,8 +2102,23 @@
 
         function getMousePos(e) {
             const rect = signatureCanvas.getBoundingClientRect();
-            if (e.touches && e.touches.length > 0) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
-            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            let clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+            let clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+            
+            const content = document.getElementById('signatureModalContent');
+            const isRotated = content.classList.contains('mobile-rotated');
+            
+            let x, y;
+            if (isRotated) {
+                // Remap touch points if the canvas is rotated 90 degrees visually
+                x = (clientY - rect.top) * (signatureCanvas.width / rect.height);
+                y = (rect.right - clientX) * (signatureCanvas.height / rect.width);
+            } else {
+                // Standard mapping
+                x = (clientX - rect.left) * (signatureCanvas.width / rect.width);
+                y = (clientY - rect.top) * (signatureCanvas.height / rect.height);
+            }
+            return { x, y };
         }
 
         function undoSignature() {
