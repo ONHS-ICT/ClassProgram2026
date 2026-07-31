@@ -1362,7 +1362,6 @@
             if (currentStep < 1) currentStep = 1;
             if (currentStep > totalSteps) currentStep = totalSteps;
             
-            if (currentStep === 3) setTimeout(resizeCanvas, 50);
             if (currentStep === totalSteps) populateSummary();
 
             updateWizardUI();
