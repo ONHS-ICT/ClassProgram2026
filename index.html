@@ -1979,18 +1979,42 @@
         let signatureStrokeLength = 0;
         let isSignatureModalOpen = false;
 
+        function checkOrientationAndRotate() {
+            const content = document.getElementById('signatureModalContent');
+            if (!isSignatureModalOpen) return;
+
+            // Use window.matchMedia for reliable cross-browser orientation detection
+            const isPortrait = window.matchMedia("(orientation: portrait)").matches;
+
+            if (isPortrait && window.innerWidth < 768) {
+                // If the device is held vertically (portrait) and is a mobile device,
+                // force the CSS rotation to make it look landscape.
+                content.classList.add('mobile-rotated');
+            } else {
+                // If the device is held horizontally (landscape) or is a desktop,
+                // remove the CSS rotation and use native layout.
+                content.classList.remove('mobile-rotated');
+            }
+            
+            // Recalculate canvas boundaries after rotation
+            setTimeout(resizeCanvas, 100);
+        }
+
+        // Listen for actual hardware orientation changes (user rotates their phone)
+        window.matchMedia("(orientation: portrait)").addEventListener("change", function() {
+            if (isSignatureModalOpen) {
+                checkOrientationAndRotate();
+            }
+        });
+
         function openSignatureModal() {
             isSignatureModalOpen = true;
             document.body.style.overflow = 'hidden'; // Prevent background scrolling
             const modal = document.getElementById('signatureModal');
             const content = document.getElementById('signatureModalContent');
             
-            // Check if mobile device is in portrait orientation to force landscape rotation
-            if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
-                content.classList.add('mobile-rotated');
-            } else {
-                content.classList.remove('mobile-rotated');
-            }
+            // Apply or remove the CSS rotation based on current hardware orientation
+            checkOrientationAndRotate();
             
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2063,13 +2087,7 @@
         }
         window.addEventListener('resize', () => { 
             if(isSignatureModalOpen) {
-                const content = document.getElementById('signatureModalContent');
-                if (window.innerWidth < 768 && window.innerHeight > window.innerWidth) {
-                    content.classList.add('mobile-rotated');
-                } else {
-                    content.classList.remove('mobile-rotated');
-                }
-                setTimeout(resizeCanvas, 100); 
+                checkOrientationAndRotate();
             }
         });
 
